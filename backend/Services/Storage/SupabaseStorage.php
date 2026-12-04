@@ -20,8 +20,8 @@ class SupabaseStorage implements Storage
 
     public function __construct(?string $url = null, ?string $key = null, int $timeoutSec = 12)
     {
-        $this->url = rtrim((string)($url ?? getenv('SUPABASE_URL')), '/');
-        $this->key = (string)($key ?? getenv('SUPABASE_SECRET_KEY'));
+        $this->url = rtrim((string)($url ?? \ProPos\env('SUPABASE_URL')), '/');
+        $this->key = (string)($key ?? \ProPos\env('SUPABASE_SECRET_KEY'));
         $this->timeout = $timeoutSec;
         if ($this->url === '' || $this->key === '') {
             throw new \RuntimeException('SUPABASE_URL ve SUPABASE_SECRET_KEY tanımlı olmalı.');

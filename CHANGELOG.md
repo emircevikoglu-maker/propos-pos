@@ -3,6 +3,11 @@
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/). Sürüm numarası `package.json` ile birlikte artar.
 Başlıklar: Eklendi · Değişti · Düzeltildi · Güvenlik · Kaldırıldı.
 
+## [3.10.3] — 2026-12-04
+### Düzeltildi
+- **`.env` paylaşımlı barındırmada okunmuyordu (InfinityFree):** değerler `putenv` ile ortama yazılıp `getenv` ile okunuyordu; barındırma bunu engelleyince `.env`'deki hiçbir ayar (panel yolu, realtime, Supabase) canlıda etkili olmuyordu. Artık `.env` süreç içinde tutulur ve tüm arka uç `ProPos\env()` ile okur (önce gerçek ortam, sonra `.env`). `putenv` tamamen kapalı PHP'de eski sürüm ölümcül hata veriyordu; yenisi çalışır.
+- Sonuç: canlıda `PROPOS_CONTROL_PATH` (panel) ve `PROPOS_REALTIME=1` (anlık eşitleme) ilk kez devreye girer. Depo `file` kalır (`PROPOS_STORAGE` tanımsız).
+
 ## [3.10.2] — 2026-12-04
 ### Eklendi
 - **Kişi fişi:** kişiye göre bölmede "Ödeme sonrası adisyon yazdır" açıksa her kişinin fişinde yalnızca kendi ürünleri ve (varsa) ortak ürünlerden payı yazar; masayı kapatan son ödemede de öyle.

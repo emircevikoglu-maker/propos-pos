@@ -202,3 +202,17 @@ t('PIN kurtarma dosyası: uygulanır, dosya silinir, geçersiz satır atlanır',
     assertSame(1, $pins->applyResetFile($file));
     assertTrue($pins->verify('DEFAULT', '4321')['ok'], 'tek satır = ana işletme');
 });
+
+// 3.10.3: putenv kapalı barındırma (InfinityFree) — .env değeri süreç içi depodan okunur.
+t('.env: putenv olmasa da env() değeri döndürür; gerçek ortam önceliklidir', function () {
+    $f = tmpDir('dotenv') . DIRECTORY_SEPARATOR . '.env';
+    file_put_contents($f, "# yorum\nPROPOS_TEST_DOTENV_A=\"merhaba\"\r\nPROPOS_TEST_DOTENV_B=dosya\n");
+    putenv('PROPOS_TEST_DOTENV_B=ortam');
+    \ProPos\loadDotEnv($f);
+    putenv('PROPOS_TEST_DOTENV_A'); // putenv etkisizmiş gibi: gerçek ortamdan sil
+    assertFalse(getenv('PROPOS_TEST_DOTENV_A'));
+    assertSame('merhaba', \ProPos\env('PROPOS_TEST_DOTENV_A'));
+    assertSame('ortam', \ProPos\env('PROPOS_TEST_DOTENV_B'), 'sunucu ortamı .env tarafından ezilmez');
+    assertFalse(\ProPos\env('PROPOS_TEST_DOTENV_YOK'));
+    putenv('PROPOS_TEST_DOTENV_B');
+});

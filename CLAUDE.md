@@ -44,6 +44,7 @@ Token ve verim:
 - `php backend/init.php` → ilk kurulum, kurucu anahtarını `data/KURUCU_ANAHTARI.txt`'ye yazar
 - `npm run serve` veya `Mobil_ve_PC_Canli_Sunucu.ps1` → `php -S 0.0.0.0:8586 backend/router.php`
 - PHP: `C:\faho\projects\xampp\php\php` (8.2). Lint: `php -l <dosya>`
+- Ortam değişkeni PHP'de yalnızca `ProPos\env()` ile okunur (`getenv` değil): InfinityFree `putenv` değerini `getenv`'e ulaştırmıyor (3.10.3).
 - Test sunucusu için ayrı port kullan (örn. 8599); kapatırken `Get-NetTCPConnection -LocalPort 8599 -State Listen` ile PID bul (State filtresi olmadan PID 0 döner, hata yağar).
 
 ## Mevcut yapı

@@ -22,7 +22,7 @@ class Throttle
     /** "kapasite:saniyedeki_dolum" biçimindeki ortam değişkenini okur. */
     public static function bucketConfig(string $env, int $capacity, float $refill): array
     {
-        $raw = getenv($env);
+        $raw = \ProPos\env($env);
         if ($raw !== false && preg_match('/^(\d+):(\d+(?:\.\d+)?)$/', (string)$raw, $m)) {
             return [max(1, (int)$m[1]), max(0.001, (float)$m[2])];
         }

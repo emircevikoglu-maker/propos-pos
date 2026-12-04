@@ -23,14 +23,14 @@ class StorageFactory
         if (self::$cached !== null) {
             return self::$cached;
         }
-        $kind = strtolower(trim((string)(getenv('PROPOS_STORAGE') ?: 'file')));
+        $kind = strtolower(trim((string)(\ProPos\env('PROPOS_STORAGE') ?: 'file')));
         if ($kind === 'supabase') {
             $remote = new SupabaseStorage();
             // Yerel yazma-geçişli önbellek (varsayılan açık): PROPOS_CACHE=0 kapatır, PROPOS_CACHE_TTL saniye (varsayılan 900).
-            if (getenv('PROPOS_CACHE') === '0') {
+            if (\ProPos\env('PROPOS_CACHE') === '0') {
                 return self::$cached = $remote;
             }
-            $ttl = is_numeric(getenv('PROPOS_CACHE_TTL')) ? (int)getenv('PROPOS_CACHE_TTL') : 900;
+            $ttl = is_numeric(\ProPos\env('PROPOS_CACHE_TTL')) ? (int)\ProPos\env('PROPOS_CACHE_TTL') : 900;
             return self::$cached = new CachedStorage($remote, new FileStorage(PROPOS_DATA_DIR . DIRECTORY_SEPARATOR . 'cache'), $ttl);
         }
         if ($kind !== 'file') {

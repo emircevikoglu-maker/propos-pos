@@ -15,11 +15,11 @@ class Realtime
 {
     public static function enabled(): bool
     {
-        $flag = getenv('PROPOS_REALTIME');
+        $flag = \ProPos\env('PROPOS_REALTIME');
         if ($flag === '0') {
             return false;
         }
-        $hasKeys = (string)getenv('SUPABASE_URL') !== '' && (string)getenv('SUPABASE_PUBLISHABLE_KEY') !== '' && (string)getenv('SUPABASE_SECRET_KEY') !== '';
+        $hasKeys = (string)\ProPos\env('SUPABASE_URL') !== '' && (string)\ProPos\env('SUPABASE_PUBLISHABLE_KEY') !== '' && (string)\ProPos\env('SUPABASE_SECRET_KEY') !== '';
         return $hasKeys && ($flag === '1' || StorageFactory::make()->name() === 'supabase');
     }
 
@@ -35,10 +35,10 @@ class Realtime
         if (!self::enabled()) {
             return null;
         }
-        $base = rtrim((string)getenv('SUPABASE_URL'), '/');
+        $base = rtrim((string)\ProPos\env('SUPABASE_URL'), '/');
         return [
             'url' => preg_replace('#^https://#', 'wss://', $base) . '/realtime/v1/websocket',
-            'key' => (string)getenv('SUPABASE_PUBLISHABLE_KEY'),
+            'key' => (string)\ProPos\env('SUPABASE_PUBLISHABLE_KEY'),
             'topic' => self::topic($tenantId, $auth),
         ];
     }
@@ -50,12 +50,12 @@ class Realtime
             return false;
         }
         $body = json_encode(['messages' => [['topic' => self::topic($tenantId, $auth), 'event' => 'rev', 'payload' => ['rev' => $rev, 'by' => $by], 'private' => false]]]);
-        $ch = curl_init(rtrim((string)getenv('SUPABASE_URL'), '/') . '/realtime/v1/api/broadcast');
+        $ch = curl_init(rtrim((string)\ProPos\env('SUPABASE_URL'), '/') . '/realtime/v1/api/broadcast');
         curl_setopt_array($ch, [
             CURLOPT_POST => true,
             CURLOPT_POSTFIELDS => $body,
             CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_HTTPHEADER => ['apikey: ' . (string)getenv('SUPABASE_SECRET_KEY'), 'Content-Type: application/json'],
+            CURLOPT_HTTPHEADER => ['apikey: ' . (string)\ProPos\env('SUPABASE_SECRET_KEY'), 'Content-Type: application/json'],
             CURLOPT_TIMEOUT_MS => 1500,
             CURLOPT_CONNECTTIMEOUT_MS => 1000,
         ]);

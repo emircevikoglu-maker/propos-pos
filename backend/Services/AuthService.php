@@ -39,7 +39,7 @@ class AuthService
                 return $cfg;
             }
         }
-        $envKey = getenv('PROPOS_FOUNDER_KEY');
+        $envKey = \ProPos\env('PROPOS_FOUNDER_KEY');
         $plain = $envKey ?: self::generateKey('PROPOS', 3);
         $cfg = [
             'secret' => bin2hex(random_bytes(32)),

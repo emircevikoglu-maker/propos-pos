@@ -5,12 +5,12 @@ namespace ProPos;
 
 require_once __DIR__ . '/env.php';
 // Testler PROPOS_NO_DOTENV=1 verir: gerçek .env (Supabase) test koşularına sızmasın.
-if (!getenv('PROPOS_NO_DOTENV')) {
+if (!env('PROPOS_NO_DOTENV')) {
     loadDotEnv(dirname(__DIR__) . DIRECTORY_SEPARATOR . '.env');
 }
 
 // Hata ayrıntısı istemciye asla gitmez (yol/sır sızıntısı). Geliştirmede PROPOS_DEBUG=1.
-if (!getenv('PROPOS_DEBUG')) {
+if (!env('PROPOS_DEBUG')) {
     ini_set('display_errors', '0');
 }
 ini_set('log_errors', '1');
@@ -55,15 +55,15 @@ function installExceptionHandler(): void
 
 function envInt(string $name, int $default): int
 {
-    $v = getenv($name);
+    $v = env($name);
     return ($v !== false && is_numeric($v)) ? (int)$v : $default;
 }
 
 define('PROPOS_ROOT_DIR', dirname(__DIR__));
-define('PROPOS_DIST_DIR', getenv('PROPOS_DIST_DIR') ? rtrim((string)getenv('PROPOS_DIST_DIR'), '\/') : PROPOS_ROOT_DIR . DIRECTORY_SEPARATOR . 'dist');
+define('PROPOS_DIST_DIR', env('PROPOS_DIST_DIR') ? rtrim((string)env('PROPOS_DIST_DIR'), '\/') : PROPOS_ROOT_DIR . DIRECTORY_SEPARATOR . 'dist');
 define('PROPOS_ADMIN_DIST_DIR', PROPOS_ROOT_DIR . DIRECTORY_SEPARATOR . 'dist-admin');
 // Tüm kalıcı veri web köküne açık olmayan tek klasörde tutulur. Testler PROPOS_DATA_DIR ile geçici klasör verir.
-define('PROPOS_DATA_DIR', getenv('PROPOS_DATA_DIR') ? rtrim((string)getenv('PROPOS_DATA_DIR'), '\/') : PROPOS_ROOT_DIR . DIRECTORY_SEPARATOR . 'data');
+define('PROPOS_DATA_DIR', env('PROPOS_DATA_DIR') ? rtrim((string)env('PROPOS_DATA_DIR'), '\/') : PROPOS_ROOT_DIR . DIRECTORY_SEPARATOR . 'data');
 define('PROPOS_TENANTS_DIR', PROPOS_DATA_DIR . DIRECTORY_SEPARATOR . 'tenants');
 define('PROPOS_BACKUP_DIR', PROPOS_DATA_DIR . DIRECTORY_SEPARATOR . 'backups');
 define('PROPOS_DEFAULT_DB_FILE', PROPOS_DATA_DIR . DIRECTORY_SEPARATOR . 'default.json');
@@ -88,7 +88,7 @@ function bootstrapStorage(): void
         @file_put_contents(PROPOS_DATA_DIR . DIRECTORY_SEPARATOR . 'index.html', '');
     }
     // Eski sürümden (kök dizindeki dosyalar) otomatik taşıma (yalnızca varsayılan veri klasöründe).
-    if (getenv('PROPOS_DATA_DIR')) {
+    if (env('PROPOS_DATA_DIR')) {
         return;
     }
     $legacy = [
@@ -120,7 +120,7 @@ bootstrapStorage();
 function sendApiHeaders(): void
 {
     // PROPOS_CORS_ORIGIN: tek köken, virgülle ayrılmış liste ya da "*". Liste verilirse yalnızca istek kökeni listedeyse yansıtılır.
-    $allowed = trim((string)getenv('PROPOS_CORS_ORIGIN'));
+    $allowed = trim((string)env('PROPOS_CORS_ORIGIN'));
     if ($allowed !== '') {
         $reqOrigin = (string)($_SERVER['HTTP_ORIGIN'] ?? '');
         $list = array_values(array_filter(array_map('trim', explode(',', $allowed))));
@@ -179,14 +179,14 @@ function clientIp(): string
 /** Gizli panel yolu ("/abc..."); tanımsız, kısa ya da geçersizse "" (kapalı). */
 function controlMountPrefix(): string
 {
-    $p = trim((string)getenv('PROPOS_CONTROL_PATH'), "/ 	");
+    $p = trim((string)env('PROPOS_CONTROL_PATH'), "/ 	");
     return (strlen($p) >= 24 && strlen($p) <= 128 && preg_match('/^[A-Za-z0-9_-]+$/', $p)) ? '/' . $p : '';
 }
 
 /** PROPOS_CONTROL_IPS boşsa herkes (yol gizli kalır), doluysa yalnızca listedeki IP'ler. */
 function controlIpAllowed(): bool
 {
-    $list = array_values(array_filter(array_map('trim', explode(',', (string)getenv('PROPOS_CONTROL_IPS')))));
+    $list = array_values(array_filter(array_map('trim', explode(',', (string)env('PROPOS_CONTROL_IPS')))));
     return $list === [] || in_array(clientIp(), $list, true);
 }
 
