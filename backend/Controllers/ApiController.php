@@ -79,6 +79,7 @@ class ApiController
     public function handle(string $method, string $path): void
     {
         installExceptionHandler();
+        $this->pins->applyResetFile(); // data/YONETICI_PIN.txt varsa (FTP ile PIN kurtarma)
         $method = strtoupper($method);
         if ($path === '/api/keepalive') {
             $this->keepalive($method);

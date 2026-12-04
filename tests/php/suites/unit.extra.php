@@ -185,3 +185,20 @@ t('gizli panel yolu: kısa ya da geçersiz yol kapalı sayılır, IP listesi uyg
     assertFalse(\ProPos\controlIpAllowed());
     putenv('PROPOS_CONTROL_IPS');
 });
+
+t('PIN kurtarma dosyası: uygulanır, dosya silinir, geçersiz satır atlanır', function () {
+    $ts = new TenantService();
+    $pins = new PinService($ts, new \ProPos\Services\Throttle());
+    $pins->change('PINF-A', null, '9999', true);
+    $file = tmpDir('pinfile') . DIRECTORY_SEPARATOR . 'YONETICI_PIN.txt';
+    file_put_contents($file, "\xEF\xBB\xBF# yorum\r\nPINF-A: 1234\r\nPINF-B:12\r\n");
+    assertSame(1, $pins->applyResetFile($file));
+    assertFalse(is_file($file), 'düz metin dosya kalmamalı');
+    assertTrue($pins->verify('PINF-A', '1234')['ok']);
+    assertFalse($pins->hasPin('PINF-B'), 'kısa PIN uygulanmaz');
+    assertSame(0, $pins->applyResetFile($file), 'dosya yoksa bir şey yapmaz');
+    file_put_contents($file, "4321");
+    $pins->change('DEFAULT', null, '1111', true);
+    assertSame(1, $pins->applyResetFile($file));
+    assertTrue($pins->verify('DEFAULT', '4321')['ok'], 'tek satır = ana işletme');
+});

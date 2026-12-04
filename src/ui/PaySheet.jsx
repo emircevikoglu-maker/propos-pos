@@ -104,7 +104,7 @@ function MainStep({ table, onClose, onAmount, onCari }) {
         )}
         {byPerson && (
           <PersonSplit table={table} method={splitMethod} setMethod={setSplitMethod} shareCommon={shareCommon} setShareCommon={setShareCommon}
-            onPerson={(id, amount) => handlePersonPayment(id, splitMethod, amount)} onCommon={(amount) => handlePartialPayment(splitMethod, amount)} />
+            onPerson={(id, amount) => handlePersonPayment(id, splitMethod, amount, { shareCommon })} onCommon={(amount) => handlePartialPayment(splitMethod, amount)} />
         )}
         {method === "split" && splitMode === "equal" && (
           <>

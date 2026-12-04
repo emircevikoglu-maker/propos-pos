@@ -23,7 +23,7 @@ import {
 } from "../design/celebrations";
 import { sanitizeOptionGroups, buildOrderLine, mergeIntoItems, lineDetails, lineConsumption, needsContentSheet, editLine } from "../utils/productOptions";
 import { clearPatch } from "../utils/reset";
-import { addPerson, removePerson, renamePerson, moveLine, applyPersonPayment, mergePeople, tablePeople, billBreakdown } from "../utils/people";
+import { addPerson, removePerson, renamePerson, moveLine, applyPersonPayment, mergePeople, tablePeople, billBreakdown, personReceiptItems } from "../utils/people";
 import { applyStockAction, appendLog } from "../utils/stockLog";
 import { productStats, itemCount, closingTotals, paymentLine } from "../utils/ledger";
 import { removeIngredientFromProducts, cleanRecipe } from "../utils/ingredients";
@@ -568,7 +568,8 @@ export function PosProvider({ children }) {
     setIngredients((prev) => prev.map((ing) => (deductions[ing.id] ? { ...ing, stock: Math.max(0, +(ing.stock - deductions[ing.id]).toFixed(1)) } : ing)));
   };
 
-  const completeTableOrder = (paymentMethod, { change = 0 } = {}) => {
+  // receipt: kişiye göre bölmede son ödeyenin fişi (masanın tamamı yerine yalnızca onun ürünleri).
+  const completeTableOrder = (paymentMethod, { change = 0, receipt = null } = {}) => {
     if (!activeTable?.items.length) return;
     const { gross, discount, remaining: remainingTotal } = closingTotals(activeTable);
     const newSale = { id: `sl-${Date.now()}`, timestamp: new Date().toISOString(), guests: normalizeGuests(activeTable.guests), tableName: activeTable.name, staffId: activeTable.staffId || staffList[0]?.id, paymentMethod, subtotal: gross, discount, total: remainingTotal, items: activeTable.items };
@@ -578,7 +579,7 @@ export function PosProvider({ children }) {
     const staffName = staffList.find((st) => st.id === activeTable.staffId)?.name || "Personel";
     setSales((prev) => [newSale, ...prev]);
     deductRecipeIngredients(activeTable.items);
-    if (printDevice.receiptAfterPay && paymentMethod !== "İkram / İptal") printSaleReceipt(newSale);
+    if (printDevice.receiptAfterPay && paymentMethod !== "İkram / İptal") printSaleReceipt(receipt ? { ...receipt, timestamp: newSale.timestamp } : newSale);
     setTables((prev) => prev.map((t) => (t.id === activeTable.id ? { ...t, status: "empty", openedAt: null, discount: 0, paidAmount: 0, guests: 0, people: [], items: [] } : t)));
     setActiveTableId(null);
     // 5 sn içinde geri alınabilir; kutlama yalnızca kalıcılaşınca (geri alınan satış kutlanmaz).
@@ -609,7 +610,8 @@ export function PosProvider({ children }) {
     if (!activeTable) return null;
     const { person } = addPerson(activeTable, name);
     if (!person) { showToast("Bir masaya en fazla 20 kişi eklenebilir.", "warning"); return null; }
-    updateActiveTable((t) => { const r = addPerson(t, person.name, person.id); return r.table; });
+    // Kuver kişi sayısının altında kalmaz (kişi eklemek kuveri de işler; silmek düşürmez).
+    updateActiveTable((t) => { const r = addPerson(t, person.name, person.id); return { ...r.table, guests: normalizeGuests(Math.max(Number(t.guests) || 0, tablePeople(r.table).length)) }; });
     setOrderPersonId(person.id);
     return person;
   };
@@ -623,14 +625,20 @@ export function PosProvider({ children }) {
   };
   const moveLineToPerson = (lineId, personId, count) => updateActiveTable((t) => ({ ...t, items: moveLine(t.items, lineId, personId, count) }));
   /** Kişinin hesabını alır. Tutar kalan toplamı karşılıyorsa masa kapanır. */
-  const handlePersonPayment = (personId, paymentMethod, value, { change = 0 } = {}) => {
+  const handlePersonPayment = (personId, paymentMethod, value, { change = 0, shareCommon = true } = {}) => {
     if (!activeTable) return null;
     const person = tablePeople(activeTable).find((p) => p.id === personId);
     const amount = Math.round((Number(value) || 0) * 100) / 100;
     if (!person || amount <= 0) return null;
-    const { remaining } = billBreakdown(activeTable);
-    if (amount >= remaining - 0.009) { completeTableOrder(paymentMethod, { change }); return "closed"; }
-    setSales((prev) => [{ id: `sl-part-${Date.now()}`, timestamp: new Date().toISOString(), tableName: `${activeTable.name} · ${person.name}`, person: person.name, staffId: activeTable.staffId || staffList[0]?.id, paymentMethod, subtotal: amount, discount: 0, total: amount, items: [paymentLine(`${person.name} hesabı`, amount)] }, ...prev]);
+    const bill = billBreakdown(activeTable, { shareCommon });
+    const row = bill.people.find((p) => p.id === personId);
+    const staffId = activeTable.staffId || staffList[0]?.id;
+    const receipt = { tableName: `${activeTable.name} · ${person.name}`, staffId, paymentMethod, items: personReceiptItems(row), discount: row ? row.discount : 0, total: amount };
+    if (amount >= bill.remaining - 0.009) { completeTableOrder(paymentMethod, { change, receipt }); return "closed"; }
+    const sale = { id: `sl-part-${Date.now()}`, timestamp: new Date().toISOString(), tableName: receipt.tableName, person: person.name, staffId, paymentMethod, subtotal: amount, discount: 0, total: amount, items: [paymentLine(`${person.name} hesabı`, amount)] };
+    setSales((prev) => [sale, ...prev]);
+    // Ürün adetleri raporda masa kapanınca bir kez sayılır; fişte ise kişinin kendi ürünleri yazar.
+    if (printDevice.receiptAfterPay) printSaleReceipt({ ...receipt, timestamp: sale.timestamp });
     updateActiveTable((t) => applyPersonPayment(t, personId, amount));
     showToast(`${person.name}: ${formatTL(amount)} (${paymentMethod}) alındı.${change > 0 ? ` Para üstü ${formatTL(change)}.` : ""}`);
     return "partial";

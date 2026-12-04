@@ -25,6 +25,45 @@ class PinService
         $this->throttle = $throttle ?? new Throttle();
     }
 
+    /**
+     * PIN kurtarma (SSH olmayan barındırma): FTP ile data/YONETICI_PIN.txt yüklenir. İçerik "1234" (ana işletme)
+     * ya da satır satır "ISLETME-KODU:1234". İlk API isteğinde uygulanır ve dosya HER durumda silinir (düz metin kalmasın).
+     * Dosyayı yükleyebilen sunucunun sahibidir; bu yüzden mevcut PIN sorulmaz. Sonuç audit.log'a yazılır.
+     *
+     * @return int uygulanan işletme sayısı
+     */
+    public function applyResetFile(?string $file = null): int
+    {
+        $file = $file ?? (PROPOS_DATA_DIR . DIRECTORY_SEPARATOR . 'YONETICI_PIN.txt');
+        if (!is_file($file)) {
+            return 0;
+        }
+        $raw = (string)@file_get_contents($file, false, null, 0, 4096);
+        @unlink($file);
+        if (is_file($file)) {
+            @file_put_contents($file, ''); // silinemediyse en azından içeriği boşalt
+        }
+        $done = 0;
+        foreach (preg_split('/\r\n|\r|\n/', ltrim($raw, "\xEF\xBB\xBF")) ?: [] as $line) {
+            $line = trim($line);
+            if ($line === '' || $line[0] === '#') {
+                continue;
+            }
+            [$tenant, $pin] = strpos($line, ':') !== false ? array_map('trim', explode(':', $line, 2)) : ['DEFAULT', $line];
+            if (!self::isValidPin($pin)) {
+                audit('pin.reset-file.invalid', normalizeTenantId($tenant));
+                continue;
+            }
+            $r = $this->change($tenant, null, $pin, true);
+            audit($r['ok'] ? 'pin.reset-file' : 'pin.reset-file.fail', normalizeTenantId($tenant));
+            if ($r['ok']) {
+                $this->throttle->clearFails($this->failKey($tenant));
+                $done++;
+            }
+        }
+        return $done;
+    }
+
     public static function isValidPin(string $pin): bool
     {
         return (bool)preg_match('/^\S{4,12}$/u', $pin) && strlen($pin) <= 48;

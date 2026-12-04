@@ -3,6 +3,12 @@
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/). Sürüm numarası `package.json` ile birlikte artar.
 Başlıklar: Eklendi · Değişti · Düzeltildi · Güvenlik · Kaldırıldı.
 
+## [3.10.2] — 2026-12-04
+### Eklendi
+- **Kişi fişi:** kişiye göre bölmede "Ödeme sonrası adisyon yazdır" açıksa her kişinin fişinde yalnızca kendi ürünleri ve (varsa) ortak ürünlerden payı yazar; masayı kapatan son ödemede de öyle.
+- **Kuver kişi şeridinden:** kişi eklemek kuveri kişi sayısına çıkarır (elle girilen büyükse dokunmaz, kişi silmek düşürmez).
+- **Yönetici PIN'i kurtarma (FTP):** `data/YONETICI_PIN.txt` içine `1234` (ya da satır satır `İŞLETME-KODU:1234`) yazıp yükleyin; ilk istekte uygulanır, dosya silinir, `audit.log`'a yazılır. SSH'siz barındırmada unutulan PIN için.
+
 ## [3.10.1] — 2026-12-04
 Saha geri bildirimi. Plan: `docs/plans/3.10.1.md`.
 ### Eklendi

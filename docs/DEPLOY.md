@@ -38,6 +38,7 @@ Gereken: PHP 8.1+ (`curl`, `openssl`, `mbstring`, `json`), HTTPS (Let's Encrypt)
 - **PWA şartı HTTPS.** Siteyi `https://` ile açın; sertifika aktifse `.htaccess`'teki iki HTTPS satırının `#` işaretini kaldırın. `http://` ile açılan sayfada service worker ve "Ana ekrana ekle/Yükle" çalışmaz.
 - Barındırmanın bot koruması (`__test` çerezi) çerezsiz isteklere HTML döndürür; 3.10.1'den beri manifest çerezle istenir ve SW yalnızca ProPos yanıtını önbelleğe alır. Eski sürüm kurulmuşsa: tarayıcıda site verisini bir kez temizleyip sayfayı yeniden açın.
 - **Kontrol paneli:** `.env`'e `PROPOS_CONTROL_PATH=<en az 24 karakter rastgele>` ekleyin, panel `https://alanadi/<yol>/` adresinde açılır; giriş = kurucu anahtarı (`data/KURUCU_ANAHTARI.txt`, okuyup güvenli yere kaydettikten sonra dosyayı silin). Sabit IP'niz varsa `PROPOS_CONTROL_IPS=<ip>` ile kısıtlayın. Yol gizli parola değildir: anahtar sızarsa panelden yenileyin.
+- **Yönetici PIN'i unutulduysa:** `data/YONETICI_PIN.txt` dosyasına yalnızca yeni PIN'i yazıp (ör. `1234`) FTP ile `data/` klasörüne yükleyin, sonra uygulamayı bir kez açın. Dosya ilk istekte uygulanıp silinir. Başka işletme için satır `İŞLETME-KODU:1234`.
   Rastgele yol üretmek (PowerShell): `-join ((48..57)+(97..122) | Get-Random -Count 32 | % {[char]$_})`
 
 ## 2. Ön yüz (Vercel)

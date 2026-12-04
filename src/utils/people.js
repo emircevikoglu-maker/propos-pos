@@ -155,6 +155,13 @@ export function applyPersonPayment(table, personId, amount) {
   };
 }
 
+/** Kişi fişi satırları: kendi ürünleri + (varsa) ortak ürünlerden payı. Fiş toplamı bu satırlar − indirim payı. */
+export function personReceiptItems(row) {
+  const items = (row && Array.isArray(row.lines) ? row.lines : []).map((i) => ({ ...i }));
+  if (row && row.common > 0) items.push({ id: `pp-common-${row.id}`, productId: "__payment", name: "Ortak ürünlerden pay", qty: 1, price: row.common });
+  return items;
+}
+
 /** İki masanın kişilerini birleştirir (aynı kimlik bir kez). */
 export function mergePeople(a, b) {
   const seen = new Set();

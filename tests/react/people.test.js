@@ -105,3 +105,20 @@ describe("kuruş yuvarlaması", () => {
     expect(b.people[2].due).toBe(b.remaining);
   });
 });
+
+import { personReceiptItems } from "../../src/utils/people";
+import { buildSaleReceipt } from "../../src/print/model";
+
+describe("kişi fişi", () => {
+  it("yalnızca kişinin ürünleri + ortak payı; fiş toplamı ödenen tutar", () => {
+    const t = { ...base(), discount: 29, people: [{ id: "a", name: "Ahmet" }, { id: "m", name: "Mahmut" }], items: [L("1", 95, 1, "a"), L("2", 85, 1, "m"), L("3", 110, 1)] };
+    const row = billBreakdown(t).people[0];
+    const items = personReceiptItems(row);
+    expect(items.map((i) => i.name)).toEqual(["Ürün 95", "Ortak ürünlerden pay"]);
+    const r = buildSaleReceipt({ tableName: "Masa 1 · Ahmet", items, discount: row.discount, total: row.due });
+    expect(r.subtotal).toBe(150);
+    expect(r.total).toBe(row.due);
+    expect(r.paid).toBe(0);
+    expect(r.lines.some((l) => l.name.includes("Ürün 85"))).toBe(false);
+  });
+});
