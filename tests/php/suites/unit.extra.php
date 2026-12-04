@@ -216,3 +216,22 @@ t('.env: putenv olmasa da env() değeri döndürür; gerçek ortam önceliklidir
     assertFalse(\ProPos\env('PROPOS_TEST_DOTENV_YOK'));
     putenv('PROPOS_TEST_DOTENV_B');
 });
+
+t('teşhis: tetik yokken yazmaz; varken sır yazmadan satır ekler', function () {
+    require_once dirname(__DIR__, 3) . '/backend/diagnose.php';
+    $trig = PROPOS_DATA_DIR . DIRECTORY_SEPARATOR . 'TESHIS.txt';
+    $out = PROPOS_DATA_DIR . DIRECTORY_SEPARATOR . 'TESHIS-SONUC.txt';
+    @unlink($out);
+    \ProPos\diagnoseIfRequested('/x', '');
+    assertFalse(is_file($out));
+    $old = getenv('PROPOS_CONTROL_PATH');
+    putenv('PROPOS_CONTROL_PATH=gizli-yol-abcdefghijklmnopqrstuvwxyz');
+    $_SERVER['REQUEST_URI'] = $_SERVER['SCRIPT_NAME'] = '/gizli-yol-abcdefghijklmnopqrstuvwxyz/';
+    file_put_contents($trig, '');
+    \ProPos\diagnoseIfRequested('/gizli-yol-abcdefghijklmnopqrstuvwxyz/', \ProPos\controlMountPrefix());
+    $txt = (string)file_get_contents($out);
+    assertContains('onek_aktif=evet', $txt);
+    assertNotContains('abcdefghijklmnopqrstuvwxyz', $txt, 'gizli yol yazılmaz');
+    putenv('PROPOS_CONTROL_PATH' . ($old === false ? '' : '=' . $old));
+    @unlink($trig); @unlink($out);
+});

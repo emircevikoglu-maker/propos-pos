@@ -15,6 +15,8 @@ $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 // İsteğe bağlı: kontrol paneli bu sunucuda gizli bir yolda (paylaşımlı barındırma, ayrı port yok). Varsayılan KAPALI.
 // .env: PROPOS_CONTROL_PATH=<en az 24 karakter rastgele> · PROPOS_CONTROL_IPS=1.2.3.4,5.6.7.8 (boşsa IP kısıtı yok).
 $controlPrefix = controlMountPrefix();
+require_once __DIR__ . '/diagnose.php';
+\ProPos\diagnoseIfRequested($pathOnly, $controlPrefix); // yalnızca data/TESHIS.txt varsa çalışır
 if ($controlPrefix !== '' && ($pathOnly === $controlPrefix || strpos($pathOnly, $controlPrefix . '/') === 0)) {
     if (!controlIpAllowed()) {
         http_response_code(404);
