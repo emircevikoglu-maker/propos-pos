@@ -1,6 +1,8 @@
 // Kontrol paneli API istemcisi. Oturum yalnızca sessionStorage'da (sekme kapanınca biter).
 
 const TOKEN_KEY = "propos_control_token";
+// Panel kökte (:8590) ya da POS sunucusunda gizli bir yolda (/<PROPOS_CONTROL_PATH>/) açılabilir; API aynı önekten gider.
+export const apiBase = (pathname = typeof window !== "undefined" ? window.location.pathname : "/") => String(pathname || "/").replace(/\/[^/]*$/, "");
 
 const safe = (fn, fallback = null) => { try { return fn(); } catch (e) { return fallback; } };
 export const getToken = () => safe(() => sessionStorage.getItem(TOKEN_KEY));
@@ -22,7 +24,7 @@ async function call(path, { method = "GET", body } = {}) {
   if (token) headers["X-ProPos-Token"] = token;
   let res;
   try {
-    res = await fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), cache: "no-store" });
+    res = await fetch(apiBase() + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), cache: "no-store" });
   } catch (e) {
     throw new ApiError("Sunucuya ulaşılamadı.", 0, "NETWORK");
   }
@@ -53,7 +55,7 @@ export const deleteTenant = (tenantId) => call("/api/tenants/delete", { method: 
 export const fetchAudit = () => call("/api/audit").then((o) => o.lines || []);
 
 export async function downloadPackage(tenantId, businessName) {
-  const res = await fetch(`/api/package?tenantId=${encodeURIComponent(tenantId)}`, { headers: { "X-ProPos-Token": getToken() || "" } });
+  const res = await fetch(`${apiBase()}/api/package?tenantId=${encodeURIComponent(tenantId)}`, { headers: { "X-ProPos-Token": getToken() || "" } });
   if (!res.ok) throw new ApiError("Paket indirilemedi.", res.status);
   const blob = await res.blob();
   const url = URL.createObjectURL(blob);

@@ -214,7 +214,8 @@ export function buildOrderLine(product, selection, id = newId("oi"), extra = {})
   };
 }
 
-const sameContent = (a, b) => a.productId === b.productId && (a.note || "") === (b.note || "") && (a.optionKey || "") === (b.optionKey || "");
+// personId: kişiye göre hesapta farklı kişilerin aynı ürünü ayrı satırdır.
+const sameContent = (a, b) => a.productId === b.productId && (a.note || "") === (b.note || "") && (a.optionKey || "") === (b.optionKey || "") && (a.personId || "") === (b.personId || "");
 /** Birleşme için içerik + birim fiyat + kampanya aynı olmalı (happy hour satırı normal fiyatlıya karışmaz). */
 const sameLine = (a, b) => sameContent(a, b) && (a.price === undefined || a.price === b.price) && (a.campaignId || "") === (b.campaignId || "");
 

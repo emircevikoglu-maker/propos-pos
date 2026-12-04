@@ -7,6 +7,7 @@ import { PinPad } from "../components/auth/PinPad";
 import { Sheet, useStateSheet } from "./Sheet";
 import { Chips, Field, HoldButton, SwitchRow } from "./page";
 import { Ic } from "./Ic";
+import { CLEAR_SCOPES, scopeCount } from "../utils/reset";
 
 /**
  * Her ekrandan açılabilen pencereler. Açık/kapalı bilgisi bağlamda; URL (?s=…) ile eşlenir, geri tuşu kapatır.
@@ -218,7 +219,8 @@ function ReceiptBody({ sale, onClose }) {
 function ResetSheet() {
   const { resetConfirmOpen, setResetConfirmOpen } = usePos();
   const sheet = useStateSheet("sifirla", !!resetConfirmOpen, () => setResetConfirmOpen(false));
-  return sheet.visible ? <ResetBody onClose={sheet.close} /> : null;
+  if (!sheet.visible) return null;
+  return resetConfirmOpen === "clear" ? <ClearBody onClose={sheet.close} /> : <ResetBody onClose={sheet.close} />;
 }
 
 /** Tek geri alınamayan işlem: yazarak onay + basılı tutma. */
@@ -233,6 +235,35 @@ function ResetBody({ onClose }) {
       <div className="form-grid">
         <p className="label">Adisyonlar, satışlar, giderler, menü, masalar ve cari hesaplar başlangıç demo verisiyle değiştirilir. Bu değişiklik tüm cihazlara eşitlenir. Önce Güvenlik ve yedek bölümünden yedek indirin.</p>
         <Field label='Onaylamak için "SIFIRLA" yazın'><input className="field-input" value={word} onChange={(e) => setWord(e.target.value)} autoComplete="off" /></Field>
+      </div>
+    </Sheet>
+  );
+}
+
+/** Seçerek temizle: kurulumda demo menüyü, çeşitleri ya da geçmişi tek seferde kaldırır. Önce tam yedek iner. */
+function ClearBody({ onClose }) {
+  const pos = usePos();
+  const [picked, setPicked] = React.useState([]);
+  const [word, setWord] = React.useState("");
+  const toggle = (id, on) => setPicked((prev) => (on ? [...prev.filter((x) => x !== id), id] : prev.filter((x) => x !== id)));
+  const all = picked.length === CLEAR_SCOPES.length;
+  const ready = picked.length > 0 && word.trim().toLocaleUpperCase("tr-TR").replace(/İ/g, "I") === "TEMIZLE"; // TR/EN klavye ikisi de geçer
+  const state = { tables: pos.tables, sales: pos.sales, expenses: pos.expenses, voidLog: pos.voidLog, stockLog: pos.stockLog, products: pos.products, ingredients: pos.ingredients, esnafList: pos.esnafList };
+  return (
+    <Sheet onClose={onClose} label="Kurulum" title="Verileri temizle"
+      foot={<HoldButton className="btn btn-danger btn-lg btn-block" disabled={!ready} onConfirm={() => pos.handleClearData(picked)}>Basılı tutun: {picked.length || "seçilenleri"} kalemi temizle</HoldButton>}
+    >
+      <div className="form-grid">
+        <p className="label">Seçtikleriniz tüm cihazlardan silinir. Başlamadan önce tam yedek bu cihaza otomatik iner; yanlışlıkla silerseniz "Yedekten geri yükle" ile dönebilirsiniz. Masa düzeni, personel ve ayarlar korunur.</p>
+        <div className="ops-row"><button type="button" className="chip" aria-pressed={all} onClick={() => setPicked(all ? [] : CLEAR_SCOPES.map((c) => c.id))}>{all ? "Seçimi kaldır" : "Hepsini seç"}</button></div>
+        <div>
+          {CLEAR_SCOPES.map((c) => {
+            const n = scopeCount(state, c.id);
+            const covered = c.id === "options" && picked.includes("menu");
+            return <SwitchRow key={c.id} title={`${c.title} · ${n}`} desc={covered ? "Menü ile birlikte zaten silinir" : c.desc} checked={picked.includes(c.id) || covered} onChange={(on) => !covered && toggle(c.id, on)} />;
+          })}
+        </div>
+        <Field label='Onaylamak için "TEMİZLE" yazın'><input className="field-input" value={word} onChange={(e) => setWord(e.target.value)} autoComplete="off" /></Field>
       </div>
     </Sheet>
   );

@@ -19,7 +19,6 @@ function makeEnv({ network = "ok", existing = {} } = {}) {
       store[name] = store[name] || new Map();
       const m = store[name];
       return {
-        addAll: async (urls) => { urls.forEach((u) => m.set(u, new Response(`cached:${u}`))); },
         put: async (k, v) => { m.set(typeof k === "string" ? k : new URL(k.url).pathname, v); },
         match: async (k) => { const r = m.get(typeof k === "string" ? k : new URL(k.url).pathname); return r ? r.clone() : undefined; }
       };
@@ -39,7 +38,8 @@ function makeEnv({ network = "ok", existing = {} } = {}) {
       fetchCalls.push(typeof req === "string" ? req : req.url);
       if (env.network === "down") throw new TypeError("offline");
       if (env.network === "hang") return new Promise(() => {});
-      const r = new Response("fresh:" + (req.url || req));
+      if (env.network === "challenge") return Object.defineProperty(new Response("<html>aes.js bot koruma</html>", { headers: { "Content-Type": "text/html" } }), "type", { value: "basic" });
+      const r = new Response("fresh:" + (req.url || req), { headers: { "X-ProPos-App": "1" } });
       Object.defineProperty(r, "type", { value: "basic" }); // tarayıcıda aynı köken yanıtı "basic"
       return r;
     }
@@ -107,7 +107,7 @@ describe("service worker", () => {
     env.network = "down";
     for (const u of ["https://pos.example/", "https://pos.example/?tenant=X", "https://pos.example/herhangi/yol"]) {
       const res = await dispatchFetch(env, request(u, "navigate"));
-      expect(await res.text()).toBe("cached:/");
+      expect(await res.text()).toBe("fresh:/");
     }
   });
 
@@ -119,7 +119,7 @@ describe("service worker", () => {
     let responded;
     env.listeners.fetch({ request: request("https://pos.example/", "navigate"), respondWith: (p) => { responded = p; } });
     await vi.advanceTimersByTimeAsync(3100);
-    expect(await (await responded).text()).toBe("cached:/");
+    expect(await (await responded).text()).toBe("fresh:/");
     vi.useRealTimers();
   });
 
@@ -136,7 +136,24 @@ describe("service worker", () => {
     await waitUntil(env, "install");
     env.network = "down";
     const res = await dispatchFetch(env, request("https://pos.example/icon-192.png"));
-    expect(await res.text()).toBe("cached:/icon-192.png");
+    expect(await res.text()).toBe("fresh:/icon-192.png");
+  });
+
+  it("barındırma bot koruma sayfası kabuğa yazılmaz: kurulum reddedilir", async () => {
+    const env = makeEnv({ network: "challenge" });
+    let p = null;
+    env.listeners.install({ waitUntil: (x) => { p = x; } });
+    await expect(p).rejects.toThrow();
+    expect(env.store["propos-shell-v-test"].size).toBe(0);
+  });
+
+  it("gezintide koruma sayfası gelirse kullanıcıya gider ama önbellekteki kabuk bozulmaz", async () => {
+    const env = makeEnv();
+    await waitUntil(env, "install");
+    env.network = "challenge";
+    const res = await dispatchFetch(env, request("https://pos.example/", "navigate"));
+    expect(await res.text()).toContain("bot koruma");
+    expect(await env.store["propos-shell-v-test"].get("/").text()).toBe("fresh:/");
   });
 
   it("SKIP_WAITING mesajı yeni sürümü devreye alır; başka mesaj almaz", () => {

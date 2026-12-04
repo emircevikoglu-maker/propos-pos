@@ -103,3 +103,28 @@ t('kullanıcı: POS\'ta toplu kayıt yazımı yok (404); hash enjekte edilemez',
     assertStatus(401, userLogin('kasa.ali', 'saldirgan'), 'enjekte edilen hash kabul edilmez');
     assertStatus(200, userLogin('kasa.ali', 'parola-123'));
 });
+
+// 3.10.1: panel POS sunucusunda gizli yolda (PROPOS_CONTROL_PATH). Yol dışında panel API'si yoktur.
+function mountPath(): string { return '/' . (opt('control-path') ?? skip('--control-path verilmedi')); }
+
+t('gizli panel yolu: kurucu girişi ve oturum aynı önekten çalışır', function () {
+    $m = mountPath();
+    $r = jpost(posUrl(), $m . '/api/login', ['key' => opt('founder-key')]);
+    assertStatus(200, $r);
+    $token = $r['json']['token'] ?? null;
+    assertNotNull($token);
+    assertStatus(200, jget(posUrl(), $m . '/api/session', tok($token)));
+    assertStatus(401, jget(posUrl(), $m . '/api/session'), 'belirteçsiz oturum yok');
+});
+
+t('gizli panel yolu: önek olmadan panel API yok, eğik çizgisiz yol yönlenir, benzer yol panel değil', function () {
+    $m = mountPath();
+    $token = jpost(posUrl(), $m . '/api/login', ['key' => opt('founder-key')])['json']['token'] ?? null;
+    assertNotNull($token);
+    $plain = jget(posUrl(), '/api/tenants', tok($token));
+    assertNotContains('"tenants"', (string)$plain['body'], 'panel API önek dışında yok');
+    assertStatus(302, jget(posUrl(), $m));
+    $near = jget(posUrl(), $m . 'x/api/tenants', tok($token));
+    assertNotContains('"tenants"', (string)$near['body'], 'benzer önek panel değil');
+    assertContains('"tenants"', (string)jget(posUrl(), $m . '/api/tenants', tok($token))['body']);
+});

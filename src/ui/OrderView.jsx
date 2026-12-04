@@ -13,6 +13,7 @@ import { VoidSheet } from "./VoidSheet";
 import { removalEffect } from "../utils/voids";
 import { bestPrice } from "../utils/campaigns";
 import { OpsSheet } from "./OpsSheet";
+import { tablePeople, ownerOf } from "../utils/people";
 
 const FAV = "__fav";
 const NOTES = ["Acele", "Az buzlu", "Paket"];
@@ -48,8 +49,9 @@ function ProductCard({ product, qty, onAdd, onContent, deal }) {
   );
 }
 
-function Line({ item, open, onToggle, onEdit, onReduce }) {
-  const { updateOrderItemQty, saveItemNote } = usePos();
+function Line({ item, open, onToggle, onEdit, onReduce, people = [] }) {
+  const { updateOrderItemQty, saveItemNote, moveLineToPerson } = usePos();
+  const owner = ownerOf(item, people);
   // Gönderilmiş adet eksilecekse önce neden sorulur.
   const reduce = (delta) => (onReduce ? onReduce(item, delta) : updateOrderItemQty(item.id, delta));
   const notes = parseNote(item.note);
@@ -98,6 +100,14 @@ function Line({ item, open, onToggle, onEdit, onReduce }) {
             ))}
             {draft === null && <button type="button" className="chip" onClick={() => setDraft("")}>+ Not yaz</button>}
           </span>
+          {people.length > 0 && (
+            <span className="line-notes line-owner" role="group" aria-label={item.qty > 1 ? "Bir adedini kişiye taşı" : "Kime ait"}>
+              <span className="label">{item.qty > 1 ? "1 adet →" : "Kime:"}</span>
+              {[{ id: "", name: "Ortak" }, ...people].map((p) => (
+                <button key={p.id || "ortak"} type="button" className="chip" aria-pressed={owner === p.id} onClick={() => owner !== p.id && moveLineToPerson(item.id, p.id, 1)}>{p.name}</button>
+              ))}
+            </span>
+          )}
           {draft !== null && (
             <form className="line-free" onSubmit={addFree}>
               <input className="field-input" autoFocus maxLength={80} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Örn. şekersiz, yanında su" aria-label="Satır notu" />
@@ -108,6 +118,52 @@ function Line({ item, open, onToggle, onEdit, onReduce }) {
       )}
     </div>
   );
+}
+
+/** Kişi şeridi: siparişin kime yazılacağı. "+ Kişi" yeni kişiyi ekler, adı hemen yazılabilir. */
+function PeopleStrip({ table }) {
+  const { orderPersonId, setOrderPersonId, addTablePerson, renameTablePerson, removeTablePerson } = usePos();
+  const people = tablePeople(table);
+  const [naming, setNaming] = React.useState(null); // {id, value}
+  const current = people.some((p) => p.id === orderPersonId) ? orderPersonId : "";
+  const add = () => { const p = addTablePerson(""); if (p) setNaming({ id: p.id, value: "" }); };
+  const save = (e) => {
+    e.preventDefault();
+    if (naming && naming.value.trim()) renameTablePerson(naming.id, naming.value);
+    setNaming(null);
+  };
+  const sel = people.find((p) => p.id === current);
+  return (
+    <div className="people-strip">
+      <div className="people-chips" role="group" aria-label="Sipariş kime yazılsın">
+        <button type="button" className="chip" aria-pressed={current === ""} onClick={() => setOrderPersonId("")}>Ortak</button>
+        {people.map((p) => (
+          <button key={p.id} type="button" className="chip" aria-pressed={current === p.id} onClick={() => setOrderPersonId(p.id)}>{p.name}</button>
+        ))}
+        <button type="button" className="chip chip-add" onClick={add}><Ic n="plus" className="ic-sm" />Kişi</button>
+      </div>
+      {naming ? (
+        <form className="line-free" onSubmit={save}>
+          <input className="field-input" autoFocus maxLength={30} value={naming.value} onChange={(e) => setNaming({ ...naming, value: e.target.value })} placeholder="Ad (örn. Ahmet)" aria-label="Kişinin adı" onBlur={save} />
+          <button type="submit" className="btn btn-secondary">Tamam</button>
+        </form>
+      ) : sel && (
+        <div className="people-tools">
+          <span className="label">Yeni ürünler <span className="people-name">{sel.name}</span> hesabına</span>
+          <button type="button" className="btn btn-ghost" onClick={() => setNaming({ id: sel.id, value: sel.name })}>Adı</button>
+          {sel.paidAmount > 0
+            ? <span className="tag tag-success">Ödedi</span>
+            : <button type="button" className="btn btn-ghost btn-icon" aria-label={`${sel.name} kişisini sil`} onClick={() => removeTablePerson(sel.id)}><Ic n="trash" className="ic-sm" /></button>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Satırları Ortak + kişi gruplarına ayırır (kişi yoksa tek grup). */
+function groupLines(items, people) {
+  if (!people.length) return [{ id: "", name: "", lines: items }];
+  return [{ id: "", name: "Ortak" }, ...people].map((g) => ({ ...g, lines: items.filter((i) => ownerOf(i, people) === g.id) })).filter((g) => g.lines.length > 0);
 }
 
 export function OrderView() {
@@ -193,6 +249,7 @@ export function OrderView() {
   const min = table.openedAt ? getElapsedMinutes(table.openedAt) : 0;
   const empty = table.items.length === 0;
   const unsent = unsentCount(table.items);
+  const people = tablePeople(table);
 
   return (
     <div className="order">
@@ -229,11 +286,17 @@ export function OrderView() {
           </span>
         </div>
         <div className="lines">
+          <PeopleStrip table={table} />
           {empty ? (
             <div className="ticket-empty"><Ic n="receipt" /><div>Adisyon boş<br /><span className="label">Ürüne dokunun; çeşitli ürünlerde seçim penceresi açılır</span></div></div>
-          ) : table.items.map((it) => (
-            <Line key={it.id} item={it} open={expanded === it.id} onToggle={() => setExpanded(expanded === it.id ? null : it.id)}
-              onEdit={products.some((p) => p.id === it.productId) ? () => openEdit(it) : null} onReduce={reduceLine} />
+          ) : groupLines(table.items, people).map((g) => (
+            <div key={g.id || "ortak"} className="line-group">
+              {g.name && <div className="line-group-head"><span>{g.name}</span><span className="num">{formatTL(g.lines.reduce((s2, i) => s2 + i.price * i.qty, 0))}</span></div>}
+              {g.lines.map((it) => (
+                <Line key={it.id} item={it} people={people} open={expanded === it.id} onToggle={() => setExpanded(expanded === it.id ? null : it.id)}
+                  onEdit={products.some((p) => p.id === it.productId) ? () => openEdit(it) : null} onReduce={reduceLine} />
+              ))}
+            </div>
           ))}
         </div>
         <div className="ticket-foot">

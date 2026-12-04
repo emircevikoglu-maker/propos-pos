@@ -27,6 +27,7 @@ Yoklama, eylem ve IP kovaları ayrıdır (`PROPOS_RL_POLL|ACTION|IP`); aşımda 
 
 ## Kontrol paneli (`backend/control.php`, yalnızca kurucu)
 `POST /api/login {key}` · `GET /api/session` · `GET /api/tenants` (+istatistik) · `POST /api/tenants/save` · `POST /api/tenants/rotate-key` · `POST /api/tenants/delete` · `POST /api/users/save {tenantId, username, password?, role, displayName?, active?}` (parola yeni kullanıcıda zorunlu, ≥ 8) · `POST /api/users/delete {username}` · liste `tenants[].users[]` (hash'siz) · `GET /api/package` (müşteri ZIP'i) · `GET /api/audit`.
+3.10.1: `PROPOS_CONTROL_PATH` tanımlıysa aynı uçlar POS sunucusunda `/<yol>/api/...` altında da çalışır (panel arayüzü `/<yol>/`); `PROPOS_CONTROL_IPS` doluysa listede olmayan IP 404 alır. Önek dışında panel ucu yoktur.
 
 ## Senkron verisindeki alanlar (3.10.0 ekleri)
 Uç sözleşmesi değişmedi; durum paketine yeni alanlar eklendi (sunucu bilinmeyen alanları korur):
@@ -35,13 +36,14 @@ Uç sözleşmesi değişmedi; durum paketine yeni alanlar eklendi (sunucu bilinm
 - `products[]` — `askContent`; `recipe[].fixed`.
 - `brandSettings.campaigns[]`, `brandSettings.printing {stations, footer}`.
 - Ürün olmayan satış satırları `productId: "__payment"`.
+- 3.10.1: `tables[].people[{id, name, paidAmount}]` (paidAmount DELTA birleşir), `tables[].items[].personId` (yoksa Ortak); kişi ödemesi satışı `tableName: "<masa> · <kişi>"`, `person`.
 
 ## CORS
 Varsayılan kapalı (uygulama kendi kökeninden çalışır). `PROPOS_CORS_ORIGIN`: tek köken, virgülle liste ya da `*`. Liste verilirse yalnızca isteğin `Origin`'i listedeyse yansıtılır (`Vary: Origin`). İzin verilen istek başlıkları: `Content-Type, X-ProPos-Token, Cache-Control, Pragma`; açığa çıkan: `Retry-After`. `/api/keepalive` bağımsızdır (her zaman `*`).
 
 ## Statik
-`/` uygulama kabuğu, `/sw.js` (`Service-Worker-Allowed: /`), `/manifest.webmanifest`, ikonlar. `/api/*` service worker tarafından asla önbelleğe alınmaz.
+`/` uygulama kabuğu, `/sw.js` (`Service-Worker-Allowed: /`), `/manifest.webmanifest`, ikonlar. Tüm statik yanıtlar `X-ProPos-App: 1` taşır; service worker yalnızca bunları önbelleğe alır. `/api/*` service worker tarafından asla önbelleğe alınmaz.
 
 ## Ortam değişkenleri
 Ön yüz derlemesi: `PROPOS_API_URL` (arka uç kökeni; boşsa aynı köken). Dağıtım: `docs/DEPLOY.md`.
-`PROPOS_DATA_DIR|DIST_DIR|ADMIN_DIST_DIR` · `PROPOS_FOUNDER_KEY` · `PROPOS_STORAGE=file|supabase` · `PROPOS_CACHE`, `PROPOS_CACHE_TTL` · `PROPOS_REALTIME` · `SUPABASE_URL|PUBLISHABLE_KEY|SECRET_KEY` (`.env.example`) · `PROPOS_RL_POLL|ACTION|IP|CONTROL|KEEPALIVE|KEEPALIVE_ALL|FEEDBACK` ("kapasite:dolum/sn") · `PROPOS_RL_PENALTY` · `PROPOS_LOGIN_DELAY_MS` · `PROPOS_MAX_DB_BYTES` · `PROPOS_MAX_HTML_BYTES` · `PROPOS_CORS_ORIGIN` · `PROPOS_DEBUG` · `PROPOS_NO_DOTENV` (testler).
+`PROPOS_DATA_DIR|DIST_DIR|ADMIN_DIST_DIR` · `PROPOS_FOUNDER_KEY` · `PROPOS_STORAGE=file|supabase` · `PROPOS_CACHE`, `PROPOS_CACHE_TTL` · `PROPOS_REALTIME` · `SUPABASE_URL|PUBLISHABLE_KEY|SECRET_KEY` (`.env.example`) · `PROPOS_RL_POLL|ACTION|IP|CONTROL|KEEPALIVE|KEEPALIVE_ALL|FEEDBACK` ("kapasite:dolum/sn") · `PROPOS_RL_PENALTY` · `PROPOS_LOGIN_DELAY_MS` · `PROPOS_MAX_DB_BYTES` · `PROPOS_MAX_HTML_BYTES` · `PROPOS_CORS_ORIGIN` · `PROPOS_CONTROL_PATH`, `PROPOS_CONTROL_IPS` · `PROPOS_DEBUG` · `PROPOS_NO_DOTENV` (testler).

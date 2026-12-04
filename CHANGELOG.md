@@ -3,6 +3,19 @@
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/). Sürüm numarası `package.json` ile birlikte artar.
 Başlıklar: Eklendi · Değişti · Düzeltildi · Güvenlik · Kaldırıldı.
 
+## [3.10.1] — 2026-12-04
+Saha geri bildirimi. Plan: `docs/plans/3.10.1.md`.
+### Eklendi
+- **Kişiye göre hesap:** adisyonda kişi şeridi (Ortak · kişiler · + Kişi). Seçili kişiye yazılan ürünler onun hesabına gider; satırlar kişiye göre gruplu, satırda "Kime" ile (çok adetlide birer birer) taşınır. Ödeme → Böl → "Kişiye göre": herkes kendi ürünlerini öder, ortak ürünler isteğe göre eşit paylaşılır ya da ayrı alınır, indirim orantılı dağılır, kuruş farkı son ödeyene eklenir. Kalanı kapatan ödeme masayı kapatır. "Eşit" bölme aynen duruyor.
+- **Verileri temizle:** Yönetim → Güvenlik ve yedek. Kapsam seçimli (açık adisyonlar, satış geçmişi, yalnızca ürün çeşitleri, menü, malzeme/reçete, cari); "TEMİZLE" yazıp basılı tutarak onay; önce tam yedek otomatik iner. Masa düzeni, personel, ayarlar korunur. "Demo verilerine sıfırla" ayrı düğme olarak duruyor.
+- **Kontrol paneli POS sunucusunda gizli yolda (isteğe bağlı):** `.env` → `PROPOS_CONTROL_PATH` (≥ 24 karakter) ve isteğe bağlı `PROPOS_CONTROL_IPS`. Tanımsızken kapalı. Panel API'si aynı önekten çalışır.
+### Düzeltildi
+- **Paylaşımlı barındırmada (InfinityFree) PWA:** manifest çerezle istenir (`crossorigin="use-credentials"`), aksi halde barındırmanın bot koruma sayfası manifest yerine dönüyordu. Service worker yalnızca `X-ProPos-App: 1` başlıklı yanıtı önbelleğe alır; koruma sayfası uygulama kabuğunun yerine yazılamaz.
+- `.htaccess`: nokta dosyası kuralı genel yönlendirmeden sonra kaldığı için etkisizdi; öne alındı (`.production` da kapalı). HTTPS yönlendirmesi yorum satırı olarak hazır.
+- Masa birleştirmede farklı kişilerin aynı ürünü tek satıra karışmıyor; kişiler de taşınıyor.
+### Güvenlik
+- `.production/` (üretimden alınan kopya: `.env`, veri, kurucu anahtarı) `.gitignore`'da.
+
 ## [3.10.0] — 2026-11-28
 Satış masası tamamlandı. Plan: `docs/plans/3.10.0.md` · adım ve düşünce kaydı: `docs/logs/3.10.0-is-gunlugu.md`.
 ### Eklendi

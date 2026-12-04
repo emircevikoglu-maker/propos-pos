@@ -53,7 +53,8 @@ export function Security() {
           <div className="ops-row">
             <button type="button" className="btn btn-primary" onClick={exportFullBackupFile}><Ic n="receipt" className="ic-sm" />Tam yedek indir (.json)</button>
             <label className="btn btn-secondary" style={{ cursor: "pointer" }}><Ic n="undo" className="ic-sm" />Yedekten geri yükle<input type="file" accept=".json" onChange={handleImportBackupFile} hidden /></label>
-            <button type="button" className="btn btn-danger" onClick={() => setResetConfirmOpen(true)}>Demo verilerine sıfırla</button>
+            <button type="button" className="btn btn-danger" onClick={() => setResetConfirmOpen("clear")}><Ic n="trash" className="ic-sm" />Verileri temizle (ürün, çeşit, geçmiş…)</button>
+            <button type="button" className="btn btn-secondary" onClick={() => setResetConfirmOpen(true)}>Demo verilerine sıfırla</button>
           </div>
         </Card>
         <Card span={12} title="Excel raporları" aside={<span className="label">Her tablo ayrı dosya (.xls)</span>}>

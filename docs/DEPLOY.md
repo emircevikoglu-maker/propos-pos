@@ -33,6 +33,13 @@ Gereken: PHP 8.1+ (`curl`, `openssl`, `mbstring`, `json`), HTTPS (Let's Encrypt)
 6. Cron (isteğe bağlı): günlük `curl -s https://api.ornek.com/api/keepalive` (Supabase kullanılıyorsa uykuya düşmesin).
 7. Ters vekil (Cloudflare vb.) arkasındaysa: hız sınırı ve giriş kilidi istemci IP'sine bağlı; güvenilir `X-Forwarded-For` ayarı TODO P8 — o yapılana kadar vekil kullanmayın ya da sınırları gevşetin.
 
+### Paylaşımlı barındırma (InfinityFree vb.: ayrı port/SSH yok)
+- Yükle: `backend/`, `dist/`, `dist-admin/` (panel istenecekse), `.htaccess`, `.env`. `data/` sunucuda oluşur.
+- **PWA şartı HTTPS.** Siteyi `https://` ile açın; sertifika aktifse `.htaccess`'teki iki HTTPS satırının `#` işaretini kaldırın. `http://` ile açılan sayfada service worker ve "Ana ekrana ekle/Yükle" çalışmaz.
+- Barındırmanın bot koruması (`__test` çerezi) çerezsiz isteklere HTML döndürür; 3.10.1'den beri manifest çerezle istenir ve SW yalnızca ProPos yanıtını önbelleğe alır. Eski sürüm kurulmuşsa: tarayıcıda site verisini bir kez temizleyip sayfayı yeniden açın.
+- **Kontrol paneli:** `.env`'e `PROPOS_CONTROL_PATH=<en az 24 karakter rastgele>` ekleyin, panel `https://alanadi/<yol>/` adresinde açılır; giriş = kurucu anahtarı (`data/KURUCU_ANAHTARI.txt`, okuyup güvenli yere kaydettikten sonra dosyayı silin). Sabit IP'niz varsa `PROPOS_CONTROL_IPS=<ip>` ile kısıtlayın. Yol gizli parola değildir: anahtar sızarsa panelden yenileyin.
+  Rastgele yol üretmek (PowerShell): `-join ((48..57)+(97..122) | Get-Random -Count 32 | % {[char]$_})`
+
 ## 2. Ön yüz (Vercel)
 1. Vercel'de projeyi repodan içe aktarın; `vercel.json` derleme ve SPA yönlendirmesini tanımlar (`npm run build` → `dist/`).
 2. Ortam değişkeni: `PROPOS_API_URL=https://api.ornek.com` (sonunda `/` yok). Derleme zamanında pakete gömülür; değiştirince yeniden derleyin.

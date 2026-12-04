@@ -5,7 +5,8 @@ import { PPMotion as M } from "../design/motion";
 import { Ic } from "./Ic";
 import { Sheet } from "./Sheet";
 import { tableRemaining, tableCount } from "./hooks";
-import { Chips, Field, SwitchRow } from "./page";
+import { Chips, Field, SwitchRow, Seg } from "./page";
+import { billBreakdown, tablePeople } from "../utils/people";
 
 const money0 = (n) => formatTL(Math.round(n));
 
@@ -19,7 +20,8 @@ export function cashChoices(sum) {
 
 /**
  * Ödeme penceresi (prototip): Nakit / Kart / Böl birincil; diğer yöntemler "Diğer"de (kademeli gösterim).
- * Böl: eşit paylar, her pay seçilen yöntemle kısmi ödeme olarak yazılır; son pay masayı kapatır.
+ * Böl: "Kişiye göre" (herkes adisyonda kendine yazılan ürünleri öder; ortak ürünler istenirse eşit paylaşılır)
+ *      ya da "Eşit" (eşit paylar). Her ödeme seçilen yöntemle kısmi ödeme olarak yazılır; kalanı kapatan ödeme masayı kapatır.
  * "Diğer" altındaki tutarlı kısmi ödeme ve cariye yazma aynı pencerede birer adımdır.
  */
 export function PaySheet({ table, onClose }) {
@@ -31,7 +33,10 @@ export function PaySheet({ table, onClose }) {
 }
 
 function MainStep({ table, onClose, onAmount, onCari }) {
-  const { completeTableOrder, handlePartialPayment, printDevice, updatePrintDevice } = usePos();
+  const { completeTableOrder, handlePartialPayment, handlePersonPayment, printDevice, updatePrintDevice } = usePos();
+  const hasPeople = tablePeople(table).length > 0;
+  const [splitMode, setSplitMode] = React.useState(hasPeople ? "person" : "equal");
+  const [shareCommon, setShareCommon] = React.useState(true);
   const sum = tableRemaining(table);
   const [method, setMethod] = React.useState("card");
   const [received, setReceived] = React.useState(sum);
@@ -45,6 +50,7 @@ function MainStep({ table, onClose, onAmount, onCari }) {
   const isLast = method === "split" && paid >= split - 1;
   const chg = Math.max(0, received - sum);
 
+  const byPerson = method === "split" && splitMode === "person";
   const pick = (m) => { if (paid) return; setMethod(m); requestAnimationFrame(() => panelRef.current && M.rise(panelRef.current, 0, 6)); };
 
   // Kapatma, bağlamdaki yönlendirmeyi (masa + pencere girdilerini geri alma) tetikler; ayrıca onClose çağrılmaz.
@@ -71,7 +77,7 @@ function MainStep({ table, onClose, onAmount, onCari }) {
       onClose={onClose}
       label="Ödeme"
       title={table.name}
-      foot={method === "other" ? null : <button type="button" className="btn btn-primary btn-lg btn-block" onClick={go}>{cta}</button>}
+      foot={method === "other" || byPerson ? null : <button type="button" className="btn btn-primary btn-lg btn-block" onClick={go}>{cta}</button>}
     >
       <div className="pay-total"><span className="label">Toplam · {tableCount(table)} ürün</span><span className="money-total">{formatTL(sum)}</span></div>
       <div className="pay-methods is-4" role="group" aria-label="Ödeme yöntemi">
@@ -94,6 +100,13 @@ function MainStep({ table, onClose, onAmount, onCari }) {
           <div className="card-wait"><Ic n="card" className="ic-lg" /><div><div style={{ fontWeight: "var(--fw-label)" }}>Kart ile {formatTL(sum)} tahsil edilecek</div><div className="label">Ödeme cihazında tutarı onaylayın</div></div></div>
         )}
         {method === "split" && (
+          <Seg label="Bölme şekli" value={splitMode} onChange={(v) => !paid && setSplitMode(v)} items={[["person", "Kişiye göre"], ["equal", "Eşit"]]} />
+        )}
+        {byPerson && (
+          <PersonSplit table={table} method={splitMethod} setMethod={setSplitMethod} shareCommon={shareCommon} setShareCommon={setShareCommon}
+            onPerson={(id, amount) => handlePersonPayment(id, splitMethod, amount)} onCommon={(amount) => handlePartialPayment(splitMethod, amount)} />
+        )}
+        {method === "split" && splitMode === "equal" && (
           <>
             <div className="split-row">
               <span>Kişi sayısı</span>
@@ -128,6 +141,57 @@ function MainStep({ table, onClose, onAmount, onCari }) {
       </div>
       {printDevice && <SwitchRow title="Ödeme sonrası adisyon yazdır" checked={printDevice.receiptAfterPay} onChange={(receiptAfterPay) => updatePrintDevice({ receiptAfterPay })} />}
     </Sheet>
+  );
+}
+
+/** Kişiye göre bölme: herkes kendi ürünlerini öder. Ortak ürünler isteğe göre kişilere eşit dağılır ya da ayrı tahsil edilir. */
+function PersonSplit({ table, method, setMethod, shareCommon, setShareCommon, onPerson, onCommon }) {
+  const bill = billBreakdown(table, { shareCommon });
+  if (bill.people.length === 0) {
+    return (
+      <div className="split-row">
+        <span className="label">Adisyonda <span style={{ color: "var(--text-1)" }}>+ Kişi</span> ile kişi ekleyin; ürünler kime yazıldıysa o öder. Satıra dokunup "Kime" ile de taşıyabilirsiniz.</span>
+      </div>
+    );
+  }
+  return (
+    <>
+      <div className="ops-row" style={{ margin: "12px 0" }}>
+        <span className="label">Ödeme</span>
+        {[["Nakit", "Nakit"], ["Kredi Kartı", "Kart"]].map(([v, l]) => (
+          <button key={v} type="button" className="chip" aria-pressed={method === v} onClick={() => setMethod(v)}>{l}</button>
+        ))}
+      </div>
+      {bill.common.gross > 0 && (
+        <SwitchRow title="Ortak ürünleri eşit paylaştır" desc={`Ortak ${formatTL(bill.common.gross)} · kişi başı ${formatTL(bill.common.gross / bill.people.length)}`} checked={shareCommon} onChange={setShareCommon} />
+      )}
+      {bill.people.map((p) => {
+        const done = p.due <= 0;
+        const parts = [`Kendi ${formatTL(p.own)}`];
+        if (p.common > 0) parts.push(`ortak ${formatTL(p.common)}`);
+        if (p.discount > 0) parts.push(`indirim −${formatTL(p.discount)}`);
+        if (p.paid > 0) parts.push(`ödedi ${formatTL(p.paid)}`);
+        return (
+          <div key={p.id} className={`person-pay${done ? " is-paid" : ""}`}>
+            <div className="person-pay-head">
+              <span>{p.name}<span className="person-pay-sub"> · {p.lines.reduce((n, i) => n + i.qty, 0)} ürün</span></span>
+              <span className="num">{formatTL(p.due)}</span>
+            </div>
+            <div className="person-pay-sub">{parts.join(" · ")}{p.lines.length > 0 ? ` — ${p.lines.map((i) => `${i.qty}× ${i.name}`).join(", ")}` : ""}</div>
+            {done ? <span className="tag tag-success" style={{ justifySelf: "start" }}><Ic n="check" className="ic-sm" />Ödendi</span>
+              : <button type="button" className="btn btn-primary" onClick={() => onPerson(p.id, p.due)}>{p.name} öder · {formatTL(p.due)}</button>}
+          </div>
+        );
+      })}
+      {bill.common.due > 0 && (
+        <div className="person-pay">
+          <div className="person-pay-head"><span>Ortak</span><span className="num">{formatTL(bill.common.due)}</span></div>
+          <div className="person-pay-sub">{bill.common.lines.map((i) => `${i.qty}× ${i.name}`).join(", ")}</div>
+          <button type="button" className="btn btn-secondary" onClick={() => onCommon(bill.common.due)}>Ortak hesabı al · {formatTL(bill.common.due)}</button>
+        </div>
+      )}
+      <div className="sum-row"><span>Kalan</span><span className="num">{formatTL(bill.remaining)}</span></div>
+    </>
   );
 }
 

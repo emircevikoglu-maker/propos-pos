@@ -72,6 +72,20 @@ describe("durumla açılan pencereler (URL ile eşli)", () => {
     expect(ctx.handleResetDemoData).toHaveBeenCalledTimes(1);
   });
 
+  it("verileri temizle: kapsam seçilmeden ve TEMİZLE yazılmadan pasif; seçilenler iletilir", () => {
+    ctx = { ...base(), resetConfirmOpen: "clear", handleClearData: vi.fn(), tables: [], sales: [{ id: "s" }], expenses: [], voidLog: [], stockLog: [], products: [{ id: "p", options: [{ id: "g" }] }], ingredients: [], esnafList: [] };
+    wrap(<GlobalSheets />);
+    expect(screen.getByRole("dialog", { name: "Verileri temizle" })).toBeTruthy();
+    const hold = screen.getByRole("button", { name: /Basılı tutun/ });
+    fireEvent.change(screen.getByLabelText(/TEMİZLE/), { target: { value: "temizle" } });
+    expect(hold.disabled).toBe(true);
+    fireEvent.click(screen.getByRole("switch", { name: "Yalnızca ürün çeşitleri · 1" }));
+    expect(hold.disabled).toBe(false);
+    fireEvent.keyDown(hold, { key: "Enter" });
+    expect(ctx.handleClearData).toHaveBeenCalledWith(["options"]);
+    expect(screen.queryByText(/Demo verilerine sıfırla/)).toBeNull();
+  });
+
   it("senkron: QR, kimlik, iki adımlı çıkış", () => {
     ctx = { ...base(), syncModalOpen: true, ACTIVE_TENANT_ID: "DEFAULT", clientDeviceId: "dev-abc", brandSettings: { businessName: "Kafe" }, lastSyncedAt: null, syncPending: false, cloudStatus: "online", handleManualForceSync: vi.fn(), exportFullBackupFile: vi.fn(), handleUnpairDevice: vi.fn(), showToast: vi.fn() };
     wrap(<GlobalSheets />);

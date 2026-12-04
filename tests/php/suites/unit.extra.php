@@ -165,3 +165,23 @@ t('users.php yalnızca komut satırında çalışır (web SAPI 404)', function (
     $src = (string)file_get_contents(dirname(__DIR__, 3) . '/backend/users.php');
     assertContains("PHP_SAPI !== 'cli'", $src);
 });
+
+// 3.10.1: gizli panel yolu doğrulaması.
+t('gizli panel yolu: kısa ya da geçersiz yol kapalı sayılır, IP listesi uygulanır', function () {
+    $old = getenv('PROPOS_CONTROL_PATH');
+    putenv('PROPOS_CONTROL_PATH=kisa');
+    assertSame('', \ProPos\controlMountPrefix());
+    putenv('PROPOS_CONTROL_PATH=../../etc/passwd-uzun-uzun-uzun-uzun');
+    assertSame('', \ProPos\controlMountPrefix());
+    putenv('PROPOS_CONTROL_PATH=/abcdefghijklmnopqrstuvwxyz/');
+    assertSame('/abcdefghijklmnopqrstuvwxyz', \ProPos\controlMountPrefix());
+    putenv('PROPOS_CONTROL_PATH' . ($old === false ? '' : '=' . $old));
+    $_SERVER['REMOTE_ADDR'] = '10.0.0.5';
+    putenv('PROPOS_CONTROL_IPS=');
+    assertTrue(\ProPos\controlIpAllowed());
+    putenv('PROPOS_CONTROL_IPS=1.2.3.4, 10.0.0.5');
+    assertTrue(\ProPos\controlIpAllowed());
+    putenv('PROPOS_CONTROL_IPS=1.2.3.4');
+    assertFalse(\ProPos\controlIpAllowed());
+    putenv('PROPOS_CONTROL_IPS');
+});

@@ -22,6 +22,8 @@ import {
   loadCelebrationSettings, saveCelebrationSettings, applyCelebrationSettings, celebrateSale, celebrateZReport, goalProgress, isBusyNow
 } from "../design/celebrations";
 import { sanitizeOptionGroups, buildOrderLine, mergeIntoItems, lineDetails, lineConsumption, needsContentSheet, editLine } from "../utils/productOptions";
+import { clearPatch } from "../utils/reset";
+import { addPerson, removePerson, renamePerson, moveLine, applyPersonPayment, mergePeople, tablePeople, billBreakdown } from "../utils/people";
 import { applyStockAction, appendLog } from "../utils/stockLog";
 import { productStats, itemCount, closingTotals, paymentLine } from "../utils/ledger";
 import { removeIngredientFromProducts, cleanRecipe } from "../utils/ingredients";
@@ -194,6 +196,8 @@ export function PosProvider({ children }) {
   const [editEsnafDiscount, setEditEsnafDiscount] = useState("10");
   const [editEsnafNote, setEditEsnafNote] = useState("");
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
+  // Siparişin yazıldığı kişi ("" = Ortak). Masa değişince sıfırlanır.
+  const [orderPersonId, setOrderPersonId] = useState("");
 
   setActiveCurrencyCode(brandSettings?.currency || "TRY");
   const activeCurrencyObj = getActiveCurrencyObj();
@@ -396,6 +400,7 @@ export function PosProvider({ children }) {
 
   // Computed Metrics & Analytics
   const activeTable = useMemo(() => tables.find((t) => t.id === activeTableId) || null, [tables, activeTableId]);
+  useEffect(() => { setOrderPersonId(""); }, [activeTableId]);
   const criticalIngredients = useMemo(() => ingredients.filter((i) => i.stock <= i.minLimit), [ingredients]);
   const filteredSales = useMemo(() => sales.filter((s) => isWithinPeriod(s.timestamp, globalPeriod, customStartDate, customEndDate)), [sales, globalPeriod, customStartDate, customEndDate]);
   const filteredExpenses = useMemo(() => expenses.filter((e) => isWithinPeriod(e.timestamp, globalPeriod, customStartDate, customEndDate)), [expenses, globalPeriod, customStartDate, customEndDate]);
@@ -466,7 +471,9 @@ export function PosProvider({ children }) {
       setOptionPickerProduct(product);
       return;
     }
-    const line = applyCampaign(brandSettings.campaigns, product, buildOrderLine({ ...product, options: sanitizeOptionGroups(product.options) }, selection || {}, undefined, extra));
+    const built = applyCampaign(brandSettings.campaigns, product, buildOrderLine({ ...product, options: sanitizeOptionGroups(product.options) }, selection || {}, undefined, extra));
+    const pid = orderPersonId && tablePeople(activeTable).some((p) => p.id === orderPersonId) ? orderPersonId : "";
+    const line = pid ? { ...built, personId: pid } : built;
     setTables((prev) => prev.map((t) => {
       if (t.id !== activeTable.id) return t;
       return { ...t, status: "occupied", openedAt: t.openedAt || new Date().toISOString(), items: mergeIntoItems(t.items, line) };
@@ -536,7 +543,7 @@ export function PosProvider({ children }) {
         return next;
       }).filter((i) => i.qty > 0);
       const occ = items.length > 0;
-      return { ...t, status: occ ? "occupied" : "empty", openedAt: occ ? t.openedAt : null, discount: occ ? t.discount : 0, paidAmount: occ ? t.paidAmount : 0, guests: occ ? t.guests : 0, items };
+      return { ...t, status: occ ? "occupied" : "empty", openedAt: occ ? t.openedAt : null, discount: occ ? t.discount : 0, paidAmount: occ ? t.paidAmount : 0, guests: occ ? t.guests : 0, people: occ ? t.people || [] : [], items };
     }));
   };
 
@@ -572,7 +579,7 @@ export function PosProvider({ children }) {
     setSales((prev) => [newSale, ...prev]);
     deductRecipeIngredients(activeTable.items);
     if (printDevice.receiptAfterPay && paymentMethod !== "İkram / İptal") printSaleReceipt(newSale);
-    setTables((prev) => prev.map((t) => (t.id === activeTable.id ? { ...t, status: "empty", openedAt: null, discount: 0, paidAmount: 0, guests: 0, items: [] } : t)));
+    setTables((prev) => prev.map((t) => (t.id === activeTable.id ? { ...t, status: "empty", openedAt: null, discount: 0, paidAmount: 0, guests: 0, people: [], items: [] } : t)));
     setActiveTableId(null);
     // 5 sn içinde geri alınabilir; kutlama yalnızca kalıcılaşınca (geri alınan satış kutlanmaz).
     offerUndo(
@@ -593,6 +600,40 @@ export function PosProvider({ children }) {
     setSales((prev) => [{ id: `sl-part-${Date.now()}`, timestamp: new Date().toISOString(), tableName: `${activeTable.name} (Kısmi Ödeme)`, staffId: activeTable.staffId || staffList[0]?.id, paymentMethod, subtotal: amount, discount: 0, total: amount, items: [paymentLine("Kısmi Hesap Tahsilatı", amount)] }, ...prev]);
     setTables((prev) => prev.map((t) => (t.id === activeTable.id ? { ...t, paidAmount: (t.paidAmount || 0) + amount } : t)));
     showToast(`${activeTable.name} için ${formatTL(amount)} (${paymentMethod}) kısmi ödeme alındı.`);
+  };
+
+  // ---- Kişiye göre hesap ---------------------------------------------------
+  const updateActiveTable = (fn) => activeTable && setTables((prev) => prev.map((t) => (t.id === activeTable.id ? fn(t) : t)));
+  /** Kişi ekler ve siparişi ona yönlendirir. */
+  const addTablePerson = (name) => {
+    if (!activeTable) return null;
+    const { person } = addPerson(activeTable, name);
+    if (!person) { showToast("Bir masaya en fazla 20 kişi eklenebilir.", "warning"); return null; }
+    updateActiveTable((t) => { const r = addPerson(t, person.name, person.id); return r.table; });
+    setOrderPersonId(person.id);
+    return person;
+  };
+  const renameTablePerson = (personId, name) => updateActiveTable((t) => renamePerson(t, personId, name));
+  const removeTablePerson = (personId) => {
+    if (!activeTable) return false;
+    if (!removePerson(activeTable, personId)) { showToast("Ödeme almış kişi silinemez.", "warning"); return false; }
+    updateActiveTable((t) => removePerson(t, personId) || t);
+    if (orderPersonId === personId) setOrderPersonId("");
+    return true;
+  };
+  const moveLineToPerson = (lineId, personId, count) => updateActiveTable((t) => ({ ...t, items: moveLine(t.items, lineId, personId, count) }));
+  /** Kişinin hesabını alır. Tutar kalan toplamı karşılıyorsa masa kapanır. */
+  const handlePersonPayment = (personId, paymentMethod, value, { change = 0 } = {}) => {
+    if (!activeTable) return null;
+    const person = tablePeople(activeTable).find((p) => p.id === personId);
+    const amount = Math.round((Number(value) || 0) * 100) / 100;
+    if (!person || amount <= 0) return null;
+    const { remaining } = billBreakdown(activeTable);
+    if (amount >= remaining - 0.009) { completeTableOrder(paymentMethod, { change }); return "closed"; }
+    setSales((prev) => [{ id: `sl-part-${Date.now()}`, timestamp: new Date().toISOString(), tableName: `${activeTable.name} · ${person.name}`, person: person.name, staffId: activeTable.staffId || staffList[0]?.id, paymentMethod, subtotal: amount, discount: 0, total: amount, items: [paymentLine(`${person.name} hesabı`, amount)] }, ...prev]);
+    updateActiveTable((t) => applyPersonPayment(t, personId, amount));
+    showToast(`${person.name}: ${formatTL(amount)} (${paymentMethod}) alındı.${change > 0 ? ` Para üstü ${formatTL(change)}.` : ""}`);
+    return "partial";
   };
 
   // ---- Mutfak/bar gönderimi ve yazdırma ------------------------------------
@@ -662,7 +703,7 @@ export function PosProvider({ children }) {
       showToast(`${esnaf.name} carisine ${formatTL(chargeAmount)} kısmi hesap yazıldı!`);
     } else {
       deductRecipeIngredients(activeTable.items);
-      setTables((prev) => prev.map((t) => (t.id === activeTable.id ? { ...t, status: "empty", openedAt: null, discount: 0, paidAmount: 0, guests: 0, items: [] } : t)));
+      setTables((prev) => prev.map((t) => (t.id === activeTable.id ? { ...t, status: "empty", openedAt: null, discount: 0, paidAmount: 0, guests: 0, people: [], items: [] } : t)));
       showToast(`${esnaf.name} hesabına ${formatTL(chargeAmount)} yazıldı ve stoktan düşüldü!`);
       setActiveTableId(null);
     }
@@ -722,12 +763,12 @@ export function PosProvider({ children }) {
         // Aynı ürün + aynı çeşit + aynı not birleşir; nesne yerinde değiştirilmez (state mutasyonu yok).
         const mergedItems = t.items.map((m) => ({ ...m }));
         activeTable.items.forEach((src) => {
-          const ex = mergedItems.find((m) => m.productId === src.productId && (m.note || "") === (src.note || "") && (m.optionKey || "") === (src.optionKey || "") && m.price === src.price && (m.campaignId || "") === (src.campaignId || ""));
+          const ex = mergedItems.find((m) => m.productId === src.productId && (m.note || "") === (src.note || "") && (m.optionKey || "") === (src.optionKey || "") && m.price === src.price && (m.campaignId || "") === (src.campaignId || "") && (m.personId || "") === (src.personId || ""));
           if (ex) { ex.qty += src.qty; if (src.sentQty) ex.sentQty = (ex.sentQty || 0) + src.sentQty; } else mergedItems.push({ ...src });
         });
-        return { ...t, status: "occupied", openedAt: t.openedAt || activeTable.openedAt || new Date().toISOString(), discount: (t.discount || 0) + (activeTable.discount || 0), paidAmount: (t.paidAmount || 0) + (activeTable.paidAmount || 0), guests: normalizeGuests((t.guests || 0) + (activeTable.guests || 0)), items: mergedItems };
+        return { ...t, status: "occupied", openedAt: t.openedAt || activeTable.openedAt || new Date().toISOString(), discount: (t.discount || 0) + (activeTable.discount || 0), paidAmount: (t.paidAmount || 0) + (activeTable.paidAmount || 0), guests: normalizeGuests((t.guests || 0) + (activeTable.guests || 0)), people: mergePeople(t.people, activeTable.people), items: mergedItems };
       }
-      return t.id === activeTable.id ? { ...t, status: "empty", openedAt: null, discount: 0, paidAmount: 0, guests: 0, items: [] } : t;
+      return t.id === activeTable.id ? { ...t, status: "empty", openedAt: null, discount: 0, paidAmount: 0, guests: 0, people: [], items: [] } : t;
     }));
     const snap = tables;
     offerUndo(`${activeTable.name} → ${targetTable.name} aktarıldı`, () => setTables(snap));
@@ -830,7 +871,7 @@ export function PosProvider({ children }) {
       setTables((prev) => prev.map((t) => (t.id === editingTableId ? { ...t, name: newTableName.trim(), zone: newTableZone } : t)));
       showToast("Masa bilgileri güncellendi!"); setEditingTableId(null);
     } else {
-      setTables((prev) => [...prev, { id: `tbl-${Date.now()}`, name: newTableName.trim(), zone: newTableZone, status: "empty", openedAt: null, staffId: staffList[0]?.id, discount: 0, paidAmount: 0, items: [] }]);
+      setTables((prev) => [...prev, { id: `tbl-${Date.now()}`, name: newTableName.trim(), zone: newTableZone, status: "empty", openedAt: null, staffId: staffList[0]?.id, discount: 0, paidAmount: 0, people: [], items: [] }]);
       showToast(`${newTableName.trim()} masası plana eklendi!`);
     }
     setNewTableName("");
@@ -999,6 +1040,18 @@ export function PosProvider({ children }) {
     showToast("Sistem verileri tüm cihazlarda (PC & Telefon) başlangıç demo durumuna sıfırlandı.");
   };
 
+  /** Seçilen kapsamları temizler; önce tam yedek bu cihaza iner (geri dönüş yolu). Tüm cihazlara eşitlenir. */
+  const handleClearData = (scopes) => {
+    const patch = clearPatch({ tables, sales, expenses, voidLog, stockLog, products, categories, ingredients, esnafList, brandSettings }, scopes);
+    if (Object.keys(patch).length === 0) return false;
+    exportFullBackupFile();
+    const set = { tables: setTables, sales: setSales, expenses: setExpenses, voidLog: setVoidLog, stockLog: setStockLog, products: setProducts, categories: setCategories, ingredients: setIngredients, esnafList: setEsnafList, brandSettings: setBrandSettings };
+    Object.keys(patch).forEach((k) => set[k](patch[k]));
+    setResetConfirmOpen(false);
+    showToast("Seçilen veriler temizlendi. Yedek dosyası indirildi.");
+    return true;
+  };
+
   const exportExcelByCategory = (reportType = "overview") =>
     runExcelExport({ reportType, brandSettings, globalPeriod, customStartDate, customEndDate, filteredSales, filteredExpenses, kpiMetrics, topProducts, staffList, staffPerformance, esnafList, totalEsnafReceivable, showToast });
 
@@ -1032,10 +1085,10 @@ export function PosProvider({ children }) {
     editingEsnafId, setEditingEsnafId, editEsnafName, setEditEsnafName, editEsnafShopType, setEditEsnafShopType, editEsnafPhone, setEditEsnafPhone, editEsnafDiscount, setEditEsnafDiscount, editEsnafNote, setEditEsnafNote,
     resetConfirmOpen, setResetConfirmOpen, criticalIngredients, filteredSales, filteredExpenses, totalEsnafReceivable, kpiMetrics, topProducts, staffPerformance, trendChartData, activeOccupiedCount, openTablesTotalAmount,
     lastClosed, printDevice, updatePrintDevice, sendOrder, reprintKitchen, printTableReceipt, printSaleReceipt, printTestTicket,
-    addProductToTable, updateLineContent, updateOrderItemQty, setTableStaff, setTableDiscount, saveItemNote, completeTableOrder, handlePartialPayment, handleConfirmEsnafCharge, handleQuickCreateEsnaf, handleCollectEsnafPayment, copyEsnafWhatsAppSummary, startFastEsnafOrder,
+    addProductToTable, updateLineContent, updateOrderItemQty, setTableStaff, setTableDiscount, saveItemNote, completeTableOrder, handlePartialPayment, orderPersonId, setOrderPersonId, addTablePerson, renameTablePerson, removeTablePerson, moveLineToPerson, handlePersonPayment, handleConfirmEsnafCharge, handleQuickCreateEsnaf, handleCollectEsnafPayment, copyEsnafWhatsAppSummary, startFastEsnafOrder,
     requireAdmin, handleSaveIngredient, handleDeleteIngredient,
     handleTransferTable, handleStockAdjustment, handleAddExpense, handleSaveProduct, startEditProduct, handleDeleteProduct, handleSaveTable, handleDeleteTable, handleSaveZone, handleDeleteZone, handleSaveCategory, handleDeleteCategory,
-    handleSaveStaff, handleDeleteStaff, handleSaveEsnafEdit, handleDeleteEsnaf, handleDeleteSaleReceipt, handleLogoFileUpload, handleManualForceSync, exportFullBackupFile, handleImportBackupFile, handleResetDemoData, exportExcelByCategory
+    handleSaveStaff, handleDeleteStaff, handleSaveEsnafEdit, handleDeleteEsnaf, handleDeleteSaleReceipt, handleLogoFileUpload, handleManualForceSync, exportFullBackupFile, handleImportBackupFile, handleResetDemoData, handleClearData, exportExcelByCategory
   };
 
   return <PosContext.Provider value={value}>{children}</PosContext.Provider>;

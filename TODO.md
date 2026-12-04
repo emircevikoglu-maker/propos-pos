@@ -4,7 +4,13 @@ Biçim: her plan bir hedef + adımlar. `[ ]` yapılacak, `[x]` bitti, `[~]` kıs
 Boyut: S (< 1 saat), M (yarım gün), L (1-2 gün), XL (daha fazla). Ayrıntı ve gerekçe: `docs/NOTES.md`. Fikir havuzu: `docs/IDEAS.md` (İ-n). Bitenler: `CHANGELOG.md`.
 Kural: her adım bitince `npm test` yeşil + CHANGELOG satırı.
 
-## GÜNCEL SÜRÜM: 3.10.0 (tamamlandı) — `docs/plans/3.10.0.md`
+## GÜNCEL SÜRÜM: 3.10.1 (tamamlandı) — `docs/plans/3.10.1.md`
+Kişiye göre hesap, kapsamlı veri temizleme, InfinityFree PWA düzeltmesi, panelin gizli yolda açılabilmesi.
+- [?] Üretim adresi + HTTPS: PWA'yı canlıda doğrula; SSL aktifse `.htaccess` HTTPS satırlarını aç — kullanıcı
+- [ ] Kişi ödemesinde yalnızca o kişinin satırlarıyla fiş (şimdi tutar satırı) — S
+- [ ] Kişi sayısı (kuver) kişi şeridinden otomatik — S
+
+## 3.10.0 (tamamlandı) — `docs/plans/3.10.0.md`
 İş günlüğü: `docs/logs/3.10.0-is-gunlugu.md`. Sıradaki 3.11 (roller/personel) → 3.12 (patron PWA) → 3.13 (QR menü/müşteri ekranı/KDS) → 3.14 (P14 çevrimdışı/lisans) → 3.15 (kod sağlığı) → 4.0 (syncKey kaldır, delta senkron).
 3.10'dan kalan:
 - [ ] Yerel QR (`api.qrserver.com` kalksın): `qrcode-generator` bağımlılığı eklenecek — S

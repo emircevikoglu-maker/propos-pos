@@ -13,3 +13,6 @@ dist/
 dist-admin/
 .claude/
 *.sqlite
+
+# Üretim sunucusundan alınan kopya (.env, data, kurucu anahtarı içerir) — ASLA commit edilmez.
+.production/

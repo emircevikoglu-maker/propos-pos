@@ -176,6 +176,20 @@ function clientIp(): string
     return (string)($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
 }
 
+/** Gizli panel yolu ("/abc..."); tanımsız, kısa ya da geçersizse "" (kapalı). */
+function controlMountPrefix(): string
+{
+    $p = trim((string)getenv('PROPOS_CONTROL_PATH'), "/ 	");
+    return (strlen($p) >= 24 && strlen($p) <= 128 && preg_match('/^[A-Za-z0-9_-]+$/', $p)) ? '/' . $p : '';
+}
+
+/** PROPOS_CONTROL_IPS boşsa herkes (yol gizli kalır), doluysa yalnızca listedeki IP'ler. */
+function controlIpAllowed(): bool
+{
+    $list = array_values(array_filter(array_map('trim', explode(',', (string)getenv('PROPOS_CONTROL_IPS')))));
+    return $list === [] || in_array(clientIp(), $list, true);
+}
+
 function audit(string $action, string $detail = ''): void
 {
     $line = date('c') . "\t" . clientIp() . "\t" . $action . "\t" . str_replace(["\r", "\n", "\t"], ' ', $detail) . "\n";

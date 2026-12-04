@@ -88,3 +88,13 @@ t('503 STORAGE_DOWN ve 500 SERVER yanıtları sır sızdırmaz (yalnızca sabit 
     assertTrue($r['status'] < 500, 'HTTP ' . $r['status']);
     assertNoLeak($r);
 });
+
+// 3.10.1 PWA: SW yalnızca bu başlıklı yanıtı önbelleğe alır (barındırma bot koruma sayfası ayırt edilir).
+t('statik kabuk dosyaları X-ProPos-App başlığı taşır; API taşımaz', function () {
+    foreach (['/', '/manifest.webmanifest', '/sw.js'] as $p) {
+        $r = jget(posUrl(), $p);
+        assertStatusIn([200, 404], $r, $p);
+        if ($r['status'] === 200) assertContains('X-ProPos-App: 1', $r['raw'], $p);
+    }
+    assertNotContains('X-ProPos-App', jget(posUrl(), '/api/info')['raw']);
+});

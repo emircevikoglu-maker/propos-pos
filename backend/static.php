@@ -36,6 +36,8 @@ function serveStatic(string $distDir, string $pathOnly, array $extraHeaders = []
         header($h);
     }
     header('Content-Type: ' . $mime[$ext]);
+    // SW yalnızca bu başlığı taşıyan yanıtı önbelleğe alır (barındırma bot koruma sayfası kabuğu zehirlemesin).
+    header('X-ProPos-App: 1');
     if (basename($full) === 'sw.js') {
         header('Service-Worker-Allowed: /');
     }

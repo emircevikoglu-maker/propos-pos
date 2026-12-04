@@ -32,6 +32,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PHP_TESTS = ROOT / "tests" / "php" / "index.php"
 DEFAULT_PHP = [os.environ.get("PROPOS_PHP", ""), r"C:\faho\projects\xampp\php\php.exe", "php"]
+CONTROL_PATH = "test-gizli-panel-yolu-0123456789"
 STAGES = ["lint", "unit", "api", "control", "security", "abuse", "react", "build", "supabase"]
 DEFAULT_STAGES = ["lint", "unit", "api", "control", "security", "abuse", "react"]
 
@@ -220,11 +221,12 @@ def main() -> int:
         http_suites = [s for s in ["api", "control", "security"] if s in stages]
         if http_suites:
             data = tmp / "data_main"
-            env = server_env(data, prepare_dist(tmp / "main"), founder_key)
+            # Panelin POS sunucusunda gizli yolda açılması (3.10.1) da sınansın diye ana sunucuda yol tanımlı.
+            env = server_env(data, prepare_dist(tmp / "main"), founder_key, {"PROPOS_CONTROL_PATH": CONTROL_PATH})
             pos = Server(php, "router.php", env, tmp / "pos.log")
             ctl = Server(php, "control.php", env, tmp / "control.log")
             try:
-                results += run_php_suite(php, ",".join(http_suites), {"pos": pos.url, "control": ctl.url, "founder-key": founder_key, "max-db-bytes": "262144"}, dict(os.environ), a.filter)
+                results += run_php_suite(php, ",".join(http_suites), {"pos": pos.url, "control": ctl.url, "founder-key": founder_key, "max-db-bytes": "262144", "control-path": CONTROL_PATH}, dict(os.environ), a.filter)
             finally:
                 pos.stop(); ctl.stop()
 

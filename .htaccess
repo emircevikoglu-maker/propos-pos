@@ -3,6 +3,11 @@ RewriteEngine On
 RewriteRule ^backend/router\.php$ - [L]
 RewriteRule ^(backend|data|scripts|src|tools|node_modules|github-yayin|tenants|tests|dist-admin|supabase|docs|_yedek)(/|$) - [F,L]
 RewriteRule ^(package(-lock)?\.json|tailwind\.config\.js|.*\.ps1|.*\.log)$ - [F,L]
+# Nokta dosyaları (.env, .git) her durumda kapalı; genel yönlendirmeden ÖNCE olmalı.
+RewriteRule ^\.(env|git|claude|production)(/|$|\.) - [F,L]
+# HTTPS'e zorla (PWA kurulumu ve service worker yalnızca HTTPS'te çalışır). Alan adınızda SSL sertifikası
+# AKTİFSE aşağıdaki iki satırın başındaki # işaretini kaldırın; sertifika yokken açmak siteyi erişilemez yapar.
+# RewriteCond %{HTTPS} !=on
+# RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
 RewriteRule ^ backend/router.php [L]
 Options -Indexes
-RewriteRule ^\.(env|git|claude)(/|$|\.) - [F,L]
