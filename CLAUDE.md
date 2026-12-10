@@ -27,7 +27,7 @@ Token ve verim:
 - Kayıp önleme (3.6-3.8 dersi): bir ekranı/bileşeni yeniden yazarken önce eski davranış listesi plana yazılır; yenisi listeyi karşılamadan eski silinmez.
 
 ## Kayıt dosyaları (her iş sonunda güncelle)
-- `docs/plans/<sürüm>.md`: SÜRÜM PLANI — o sürümün tek iş kaydı. Sürüme başlarken yazılır; her adım yapıldıkça işaretlenir, karar/bulgu kısa not düşülür. Kısa ve eksiksiz; megabaytlık döküm değil. Güncel: `docs/plans/3.10.0.md` (tamamlandı; iş günlüğü `docs/logs/3.10.0-is-gunlugu.md`; önceki: 3.9.0).
+- `docs/plans/<sürüm>.md`: SÜRÜM PLANI — o sürümün tek iş kaydı. Sürüme başlarken yazılır; her adım yapıldıkça işaretlenir, karar/bulgu kısa not düşülür. Kısa ve eksiksiz; megabaytlık döküm değil. Güncel: `docs/plans/3.10.4.md` (taban = canlı sürüm, etiket `v3.10.4`). Önceki: `3.10.1.md`, `3.10.0.md` (tamamlandı; iş günlüğü `docs/logs/3.10.0-is-gunlugu.md`; önceki: 3.9.0).
 - `TODO.md`: planlar (P0…P10), `[ ] [x] [~] [?]`, boyut S/M/L/XL. Yeni iş önce buraya plan olarak yazılır.
 - `CHANGELOG.md`: her değişiklik satırı (Eklendi/Değişti/Düzeltildi/Güvenlik/Kaldırıldı); sürüm `package.json` ile birlikte.
 - `docs/IDEAS.md`: fikir havuzu (İ-n); fikir iş sırasında araya sokulmaz, buraya yazılır.
