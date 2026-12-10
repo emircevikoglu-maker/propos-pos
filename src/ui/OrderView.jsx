@@ -7,13 +7,13 @@ import { Ic } from "./Ic";
 import { useSheet } from "./Sheet";
 import { ContentSheet } from "./ContentSheet";
 import { tableSubtotal, tableRemaining, tableCount, fmtMin, useNow } from "./hooks";
-import { PaySheet } from "./PaySheet";
+import { PaySheet, PersonPaySheet } from "./PaySheet";
 import { unsentCount } from "../print/model";
 import { VoidSheet } from "./VoidSheet";
 import { removalEffect } from "../utils/voids";
 import { bestPrice } from "../utils/campaigns";
 import { OpsSheet } from "./OpsSheet";
-import { tablePeople, ownerOf } from "../utils/people";
+import { tablePeople, ownerOf, billBreakdown } from "../utils/people";
 
 const FAV = "__fav";
 const NOTES = ["Acele", "Az buzlu", "Paket"];
@@ -75,6 +75,7 @@ function Line({ item, open, onToggle, onEdit, onReduce, people = [] }) {
         <span>
           <span className="line-name">{item.name}</span>
           {opts && <span className="line-opts">{opts}</span>}
+          {item.paidQty > 0 && <span className="line-paid">{Math.min(item.qty, item.paidQty)} adedi ödendi</span>}
           {removed && <span className="line-without">{removed}</span>}
           {item.campaignName && <span className="line-deal">{item.campaignName}</span>}
           {item.sentQty > 0 && <span className="line-sent"><Ic n="send" className="ic-sm" />{item.sentQty >= item.qty ? "Gönderildi" : `${item.sentQty}/${item.qty} gönderildi`}</span>}
@@ -121,7 +122,7 @@ function Line({ item, open, onToggle, onEdit, onReduce, people = [] }) {
 }
 
 /** Kişi şeridi: siparişin kime yazılacağı. "+ Kişi" yeni kişiyi ekler, adı hemen yazılabilir. */
-function PeopleStrip({ table }) {
+function PeopleStrip({ table, onPay }) {
   const { orderPersonId, setOrderPersonId, addTablePerson, renameTablePerson, removeTablePerson } = usePos();
   const people = tablePeople(table);
   const [naming, setNaming] = React.useState(null); // {id, value}
@@ -133,6 +134,7 @@ function PeopleStrip({ table }) {
     setNaming(null);
   };
   const sel = people.find((p) => p.id === current);
+  const due = sel ? (billBreakdown(table).people.find((p) => p.id === sel.id) || { due: 0 }).due : 0;
   return (
     <div className="people-strip">
       <div className="people-chips" role="group" aria-label="Sipariş kime yazılsın">
@@ -151,6 +153,7 @@ function PeopleStrip({ table }) {
         <div className="people-tools">
           <span className="label">Yeni ürünler <span className="people-name">{sel.name}</span> hesabına</span>
           <button type="button" className="btn btn-ghost" onClick={() => setNaming({ id: sel.id, value: sel.name })}>Adı</button>
+          {due > 0 && <button type="button" className="btn btn-primary people-pay" onClick={() => onPay(sel.id)}><Ic n="cash" className="ic-sm" />Öde · {formatTL(due)}</button>}
           {sel.paidAmount > 0
             ? <span className="tag tag-success">Ödedi</span>
             : <button type="button" className="btn btn-ghost btn-icon" aria-label={`${sel.name} kişisini sil`} onClick={() => removeTablePerson(sel.id)}><Ic n="trash" className="ic-sm" /></button>}
@@ -178,6 +181,7 @@ export function OrderView() {
   const [expanded, setExpanded] = React.useState(null);
   const [ticketOpen, setTicketOpen] = React.useState(false);
   const [editId, setEditId] = React.useState(null); // içeriği düzenlenen adisyon satırı
+  const [payPersonId, setPayPersonId] = React.useState(null); // kişi şeridinden hızlı ödeme
   const [voiding, setVoiding] = React.useState(null); // {id, delta}: neden bekleyen iptal
   const badgeRef = React.useRef(null);
   const productsRef = React.useRef(null);
@@ -286,7 +290,7 @@ export function OrderView() {
           </span>
         </div>
         <div className="lines">
-          <PeopleStrip table={table} />
+          <PeopleStrip table={table} onPay={(id) => { setPayPersonId(id); sheet.open("kisi"); }} />
           {empty ? (
             <div className="ticket-empty"><Ic n="receipt" /><div>Adisyon boş<br /><span className="label">Ürüne dokunun; çeşitli ürünlerde seçim penceresi açılır</span></div></div>
           ) : groupLines(table.items, people).map((g) => (
@@ -315,6 +319,7 @@ export function OrderView() {
       </button>
 
       {sheet.current === "odeme" && <PaySheet table={table} onClose={sheet.close} />}
+      {sheet.current === "kisi" && payPersonId && <PersonPaySheet table={table} personId={payPersonId} onClose={sheet.close} />}
       {sheet.current === "islem" && <OpsSheet table={table} onClose={sheet.close} />}
       {sheet.current === "cesit" && optionPickerProduct && (
         <ContentSheet product={optionPickerProduct} ingredients={ingredients} onClose={sheet.close} onConfirm={(content, from) => {

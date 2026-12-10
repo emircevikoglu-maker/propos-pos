@@ -1,6 +1,6 @@
 {
   "name": "propos-enterprise-pos",
-  "version": "3.10.5",
+  "version": "3.10.6",
   "description": "ProPos — React & PHP Kurumsal POS ve ERP Sistemi",
   "private": true,
   "scripts": {

@@ -3,6 +3,17 @@
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/). Sürüm numarası `package.json` ile birlikte artar.
 Başlıklar: Eklendi · Değişti · Düzeltildi · Güvenlik · Kaldırıldı.
 
+## [3.10.6] — 2026-12-10
+Kasiyer ödeme anında bölebilir. Plan: `docs/plans/3.10.5.md`.
+### Eklendi
+- **Ürün seçerek öde:** Ödeme → Böl → "Ürün seç". Adisyon satırları (kişiye yazılı olsa bile) seçilir, adet adet azaltılabilir; hızlı seçim Tümü · kişi adı · Ortak · Temizle; yöntem Nakit/Kart/Yemek kartı; "Seçilenleri al" yalnızca seçilenleri hesaptan düşer. Seçim kalanın tamamıysa masa normal kapanır (kapanış fişi/kutlama/geri al dahil). Tutar = seçilenlerin brütü − masa indiriminden orantılı payı.
+- **Kişi şeridinden ödeme:** adisyonda kişi (ör. Mahmut) seçilince "Öde · ₺X" düğmesi; pencerede kişinin ürünleri, "ortak ürünlerden payını ekle" anahtarı, yöntem ve tek düğmeyle "Mahmut öder". Kalanın tamamıysa masa kapanır.
+- Satırda "n adedi ödendi" etiketi; ödenmiş adet adisyondan azaltılamaz (uyarı).
+### Değişti
+- Veri: satırda `paidQty`, masada `itemPaidAmount` (senkron birleştirmede sayaç: delta). Kişi dökümü ödenmiş adetleri saymaz; satır kişiye taşınırken önce ödenmemiş adet taşınır; masa birleştirmede `paidQty`/`itemPaidAmount` taşınır.
+- Kişi varken bölme varsayılanı "Kişiye göre", yoksa "Ürün seç".
+- Testler: `tests/react/itemPay.test.jsx` (+7).
+
 ## [3.10.5] — 2026-12-10
 Canlı sunucunun 10 Aralık kopyası (`.production/10aralikprod`, git dışı) depoya işlendi. Karşılaştırma sonucu:
 - Arka uç (`backend/`) satır sonları hariç birebir **3.10.2** (`9a1c42a`): 3.10.3'teki `.env` düzeltmesi ve sunucu teşhisi canlıya yüklenmemiş. Bu sürüm yüklenince ikisi de devreye girer.
