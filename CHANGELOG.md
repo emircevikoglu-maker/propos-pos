@@ -3,8 +3,17 @@
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/). Sürüm numarası `package.json` ile birlikte artar.
 Başlıklar: Eklendi · Değişti · Düzeltildi · Güvenlik · Kaldırıldı.
 
+## [3.10.5] — 2026-12-10
+Canlı sunucunun 10 Aralık kopyası (`.production/10aralikprod`, git dışı) depoya işlendi. Karşılaştırma sonucu:
+- Arka uç (`backend/`) satır sonları hariç birebir **3.10.2** (`9a1c42a`): 3.10.3'teki `.env` düzeltmesi ve sunucu teşhisi canlıya yüklenmemiş. Bu sürüm yüklenince ikisi de devreye girer.
+- Ön yüz `dist/index.html` 3.10.2 derlemesiyle aynı.
+- Farklı olanlar alındı: canlıdaki yeni uygulama ikonları (turuncu zemin, koyu "P") → `src/pwa/` (derleme kaynağı).
+- Alınmayanlar: `.htaccess`'teki "InfinityFree Managed Code" (`php_value date.timezone`): barındırma panelinin kendisi ekler; depoya konursa php-fpm/nginx sunucularında 500 hatası verir (DEPLOY.md'ye not). `.env`, `data/` (kurucu anahtarı, kullanıcılar, satışlar) ve `download.zip` gizli/veri olduğu için GitHub'a gönderilmedi.
+### Değişti
+- PWA ikonları (`src/pwa/*.png`) canlıdaki tasarımla.
+
 ## [3.10.4] — 2026-12-10
-Canlıdaki (production) sürümün GitHub'daki karşılığı sabitlendi: `main` = `c6f6b1a` + bu sürüm numarası, etiket `v3.10.4`. Sonraki değişiklik bu tabanın üstüne gelir (plan: `docs/plans/3.10.4.md`).
+DÜZELTME (3.10.5'te tespit edildi): bu giriş canlı sürümü yanlış tarif ediyordu; canlıdaki kod 3.10.2'ydi (bkz. 3.10.5). `main` = `c6f6b1a` + sürüm numarası, etiket `v3.10.4`. Sonraki değişiklik bu tabanın üstüne gelir (plan: `docs/plans/3.10.4.md`).
 ### Eklendi
 - Sunucu teşhisi (`c6f6b1a`): `data/TESHIS.txt` tetik dosyası varken her istek `data/TESHIS-SONUC.txt`'ye router/env/dosya durumunu bir satır yazar (sırlar ve gizli panel yolu maskeli); 10 satırda tetik silinir.
 
