@@ -317,3 +317,4 @@
 .people-tools { flex-wrap: wrap; }
 .people-tools .label { flex: 1 1 140px; }
 .people-tools .people-pay { order: 5; flex: 1 1 100%; margin-left: 0; }
+.pay-pick-btn { margin: 4px 0 12px; min-height: 52px; }

@@ -51,7 +51,7 @@ function MainStep({ table, onClose, onAmount, onCari }) {
   const chg = Math.max(0, received - sum);
 
   const byPerson = method === "split" && splitMode === "person";
-  const byItems = method === "split" && splitMode === "items";
+  const byItems = method === "items" || (method === "split" && splitMode === "items");
   const pick = (m) => { if (paid) return; setMethod(m); requestAnimationFrame(() => panelRef.current && M.rise(panelRef.current, 0, 6)); };
 
   // Kapatma, bağlamdaki yönlendirmeyi (masa + pencere girdilerini geri alma) tetikler; ayrıca onClose çağrılmaz.
@@ -81,6 +81,9 @@ function MainStep({ table, onClose, onAmount, onCari }) {
       foot={method === "other" || byPerson || byItems ? null : <button type="button" className="btn btn-primary btn-lg btn-block" onClick={go}>{cta}</button>}
     >
       <div className="pay-total"><span className="label">Toplam · {tableCount(table)} ürün</span><span className="money-total">{formatTL(sum)}</span></div>
+      <button type="button" className={`btn btn-block pay-pick-btn ${method === "items" ? "btn-primary" : "btn-secondary"}`} aria-pressed={method === "items"} onClick={() => pick(method === "items" ? "card" : "items")}>
+        <Ic n="check" className="ic-sm" />{method === "items" ? "Ürün seçimini kapat" : "Ürün seçerek öde (seçilenler masa hesabından düşer)"}
+      </button>
       <div className="pay-methods is-4" role="group" aria-label="Ödeme yöntemi">
         {[["cash", "cash", "Nakit"], ["card", "card", "Kart"], ["split", "users", "Böl"], ["other", "sliders", "Diğer"]].map(([k, ic, l]) => (
           <button key={k} type="button" className="pay-method pressable" aria-pressed={method === k} onClick={() => pick(k)}><Ic n={ic} />{l}</button>
@@ -103,6 +106,7 @@ function MainStep({ table, onClose, onAmount, onCari }) {
         {method === "split" && (
           <Seg label="Bölme şekli" value={splitMode} onChange={(v) => !paid && setSplitMode(v)} items={[["items", "Ürün seç"], ...(hasPeople ? [["person", "Kişiye göre"]] : []), ["equal", "Eşit"]]} />
         )}
+        {method === "items" && <div className="label" style={{ marginBottom: 4 }}>Ödenecek ürünleri seçin; kişiye yazılı ürünler de seçilebilir.</div>}
         {byItems && <ItemSplit table={table} method={splitMethod} setMethod={setSplitMethod} onPay={(sel) => handleItemPayment(sel, splitMethod)} />}
         {byPerson && (
           <PersonSplit table={table} method={splitMethod} setMethod={setSplitMethod} shareCommon={shareCommon} setShareCommon={setShareCommon}
@@ -259,28 +263,34 @@ export function ItemSplit({ table, method, setMethod, onPay }) {
   );
 }
 
-/** Kişi şeridinden hızlı kişi ödemesi (3.10.6): yalnızca o kişinin hesabı; tamamı kapatıyorsa masa kapanır. */
+/** Kişi şeridinden hızlı ödeme: YALNIZCA kişinin kendi aldığı ürünler (ortak ürün yok). Ürünler ödendi işaretlenir. */
 export function PersonPaySheet({ table, personId, onClose }) {
-  const { handlePersonPayment } = usePos();
+  const { handleItemPayment } = usePos();
   const [method, setMethod] = React.useState("Kredi Kartı");
-  const [shareCommon, setShareCommon] = React.useState(true);
-  const bill = billBreakdown(table, { shareCommon });
-  const row = bill.people.find((p) => p.id === personId);
-  if (!row) return null;
-  const take = () => { if (handlePersonPayment(personId, method, row.due, { shareCommon }) === "partial") onClose(); };
+  const people = tablePeople(table);
+  const person = people.find((p) => p.id === personId);
+  if (!person) return null;
+  const lines = (table.items || []).filter((i) => ownerOf(i, people) === personId && unpaidQty(i) > 0);
+  const sel = Object.fromEntries(lines.map((i) => [i.id, unpaidQty(i)]));
+  const pick = selectionAmount(table, sel);
+  const take = () => { if (handleItemPayment(sel, method) === "partial") onClose(); };
   return (
-    <Sheet onClose={onClose} label={`Kişi hesabı · ${table.name}`} title={row.name}
-      foot={<button type="button" className="btn btn-primary btn-lg btn-block" disabled={row.due <= 0} onClick={take}>{row.due > 0 ? `${row.name} öder · ${formatTL(row.due)}` : "Ödendi"}</button>}>
-      <div className="pay-total"><span className="label">{row.lines.reduce((n, i) => n + i.qty, 0)} ürün</span><span className="money-total">{formatTL(row.due)}</span></div>
-      <div className="person-pay-sub" style={{ marginBottom: 12 }}>{row.lines.map((i) => `${i.qty}× ${i.name}`).join(", ") || "Kendi ürünü yok"}</div>
-      {bill.common.gross > 0 && <SwitchRow title="Ortak ürünlerden payını ekle" desc={`Ortak ${formatTL(bill.common.gross)} · kişi başı ${formatTL(bill.common.gross / bill.people.length)}`} checked={shareCommon} onChange={setShareCommon} />}
+    <Sheet onClose={onClose} label={`Kişi hesabı · ${table.name}`} title={person.name}
+      foot={<button type="button" className="btn btn-primary btn-lg btn-block" disabled={!pick.count} onClick={take}>{pick.count ? `${person.name} ödesin · ${formatTL(pick.amount)}` : "Ödenecek ürünü yok"}</button>}>
+      <div className="pay-total"><span className="label">{pick.count} ürün · yalnızca {person.name}'ın aldıkları</span><span className="money-total">{formatTL(pick.amount)}</span></div>
+      <div className="item-pick">
+        {lines.map((i) => (
+          <div key={i.id} className="item-pick-row is-on"><span className="item-pick-main"><span className="item-pick-name">{unpaidQty(i)}× {i.name}</span><span className="num">{formatTL(i.price * unpaidQty(i))}</span></span></div>
+        ))}
+        {lines.length === 0 && <p className="label">{person.name} adına yazılmış ödenmemiş ürün yok.</p>}
+      </div>
       <div className="ops-row" style={{ marginTop: 12 }}>
         <span className="label">Ödeme</span>
         {[["Nakit", "Nakit"], ["Kredi Kartı", "Kart"], ["Yemek Kartı", "Yemek kartı"]].map(([v, l]) => (
           <button key={v} type="button" className="chip" aria-pressed={method === v} onClick={() => setMethod(v)}>{l}</button>
         ))}
       </div>
-      {row.due >= bill.remaining - 0.009 && row.due > 0 && <p className="label" style={{ marginTop: 8 }}>Bu ödeme masanın kalanını kapatır: masa kapanır.</p>}
+      {pick.closes && <p className="label" style={{ marginTop: 8 }}>Bu ödeme masanın kalanını kapatır: masa kapanır.</p>}
     </Sheet>
   );
 }

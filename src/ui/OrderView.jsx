@@ -13,7 +13,7 @@ import { VoidSheet } from "./VoidSheet";
 import { removalEffect } from "../utils/voids";
 import { bestPrice } from "../utils/campaigns";
 import { OpsSheet } from "./OpsSheet";
-import { tablePeople, ownerOf, billBreakdown } from "../utils/people";
+import { tablePeople, ownerOf, unpaidQty, selectionAmount } from "../utils/people";
 
 const FAV = "__fav";
 const NOTES = ["Acele", "Az buzlu", "Paket"];
@@ -134,7 +134,8 @@ function PeopleStrip({ table, onPay }) {
     setNaming(null);
   };
   const sel = people.find((p) => p.id === current);
-  const due = sel ? (billBreakdown(table).people.find((p) => p.id === sel.id) || { due: 0 }).due : 0;
+  // Kişinin yalnızca kendi aldığı, henüz ödenmemiş ürünleri (ortak ürünler dahil değil).
+  const due = sel ? selectionAmount(table, Object.fromEntries((table.items || []).filter((i) => ownerOf(i, people) === sel.id).map((i) => [i.id, unpaidQty(i)]))).amount : 0;
   return (
     <div className="people-strip">
       <div className="people-chips" role="group" aria-label="Sipariş kime yazılsın">

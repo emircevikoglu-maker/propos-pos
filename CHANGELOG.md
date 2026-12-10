@@ -3,6 +3,11 @@
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/). Sürüm numarası `package.json` ile birlikte artar.
 Başlıklar: Eklendi · Değişti · Düzeltildi · Güvenlik · Kaldırıldı.
 
+## [3.10.8] — 2026-12-10 (dal `release/canli-3.10.2`)
+### Düzeltildi (kullanıcı isteğine göre)
+- Ürün seçerek ödeme "Böl"ün altına gömülüydü → ödeme ekranında ayrı hızlı düğme "Ürün seçerek öde": ürünler fiyatlarıyla seçilir, "Seçilenleri al" yalnızca seçilenleri masa hesabından düşer; tamamı seçilirse masa kapanır.
+- Kişi ödemesi ortak ürünlerden pay alıyordu (kendi ürünü olmayan kişi masanın yarısını ödüyordu) → kişi şeridindeki "Öde" yalnızca o kişinin aldığı ürünleri gösterir ve öder; ürünler ödendi işaretlenir.
+
 ## [3.10.7] — 2026-12-10 (dal `release/canli-3.10.2`)
 Canlı sunucuyla birebir taban: 10 Aralık kopyası = 3.10.2 (`9a1c42a`). 3.10.3 (`.env` putenv düzeltmesi; canlıda `.env` zaten okunuyor, gerekçe geçersiz) ve sunucu teşhisi BU SÜRÜMDE YOK.
 ### Eklendi

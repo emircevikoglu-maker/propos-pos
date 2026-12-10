@@ -75,12 +75,14 @@ describe("ödeme arayüzü", () => {
     expect(onPay).toHaveBeenCalledWith({ l1: 2 });
   });
 
-  it("PersonPaySheet: kişinin borcunu tek düğmeyle alır", () => {
-    ctx = { handlePersonPayment: vi.fn(() => "partial") };
+  it("PersonPaySheet: yalnızca kişinin kendi ürünlerini (ortak yok) tek düğmeyle alır", () => {
+    ctx = { handleItemPayment: vi.fn(() => "partial") };
     const onClose = vi.fn();
     render(<MemoryRouter><PersonPaySheet table={table()} personId="a" onClose={onClose} /></MemoryRouter>);
-    fireEvent.click(screen.getByRole("button", { name: /Ayşe öder/ }));
-    expect(ctx.handlePersonPayment).toHaveBeenCalledWith("a", "Kredi Kartı", 90, { shareCommon: true });
+    const btn = screen.getByRole("button", { name: /Ayşe ödesin/ });
+    expect(btn.textContent).toMatch(/60/); // 3× Çay; ortak Tost (60) dahil değil
+    fireEvent.click(btn);
+    expect(ctx.handleItemPayment).toHaveBeenCalledWith({ l2: 3 }, "Kredi Kartı");
     expect(onClose).toHaveBeenCalled();
   });
 });
