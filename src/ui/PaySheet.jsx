@@ -24,21 +24,21 @@ export function cashChoices(sum) {
  *      ya da "Eşit" (eşit paylar). Her ödeme seçilen yöntemle kısmi ödeme olarak yazılır; kalanı kapatan ödeme masayı kapatır.
  * "Diğer" altındaki tutarlı kısmi ödeme ve cariye yazma aynı pencerede birer adımdır.
  */
-export function PaySheet({ table, onClose }) {
+export function PaySheet({ table, onClose, initialSel = null }) {
   const [step, setStep] = React.useState({ name: "main" }); // main | amount | cari
   const back = () => setStep({ name: "main" });
   if (step.name === "amount") return <AmountStep table={table} onClose={onClose} onBack={back} onCari={(amount) => setStep({ name: "cari", amount })} />;
   if (step.name === "cari") return <CariStep table={table} amount={step.amount} onClose={onClose} onBack={step.amount ? () => setStep({ name: "amount" }) : back} />;
-  return <MainStep table={table} onClose={onClose} onAmount={() => setStep({ name: "amount" })} onCari={() => setStep({ name: "cari" })} />;
+  return <MainStep table={table} onClose={onClose} initialSel={initialSel} onAmount={() => setStep({ name: "amount" })} onCari={() => setStep({ name: "cari" })} />;
 }
 
-function MainStep({ table, onClose, onAmount, onCari }) {
+function MainStep({ table, onClose, onAmount, onCari, initialSel = null }) {
   const { completeTableOrder, handlePartialPayment, handlePersonPayment, handleItemPayment, printDevice, updatePrintDevice } = usePos();
   const hasPeople = tablePeople(table).length > 0;
   const [splitMode, setSplitMode] = React.useState(hasPeople ? "person" : "items");
   const [shareCommon, setShareCommon] = React.useState(true);
   const sum = tableRemaining(table);
-  const [method, setMethod] = React.useState("card");
+  const [method, setMethod] = React.useState(initialSel ? "items" : "card"); // adisyonda seçilip gelindiyse doğrudan ürün seçimi
   const [received, setReceived] = React.useState(sum);
   const [split, setSplit] = React.useState(2);
   const [splitMethod, setSplitMethod] = React.useState("Kredi Kartı");
@@ -107,7 +107,7 @@ function MainStep({ table, onClose, onAmount, onCari }) {
           <Seg label="Bölme şekli" value={splitMode} onChange={(v) => !paid && setSplitMode(v)} items={[["items", "Ürün seç"], ...(hasPeople ? [["person", "Kişiye göre"]] : []), ["equal", "Eşit"]]} />
         )}
         {method === "items" && <div className="label" style={{ marginBottom: 4 }}>Ödenecek ürünleri seçin; kişiye yazılı ürünler de seçilebilir.</div>}
-        {byItems && <ItemSplit table={table} method={splitMethod} setMethod={setSplitMethod} onPay={(sel) => handleItemPayment(sel, splitMethod)} />}
+        {byItems && <ItemSplit table={table} initialSel={method === "items" ? initialSel : null} method={splitMethod} setMethod={setSplitMethod} onPay={(sel) => handleItemPayment(sel, splitMethod)} />}
         {byPerson && (
           <PersonSplit table={table} method={splitMethod} setMethod={setSplitMethod} shareCommon={shareCommon} setShareCommon={setShareCommon}
             onPerson={(id, amount) => handlePersonPayment(id, splitMethod, amount, { shareCommon })} onCommon={(amount) => handlePartialPayment(splitMethod, amount)} />
@@ -205,10 +205,10 @@ function PersonSplit({ table, method, setMethod, shareCommon, setShareCommon, on
  * Ürün seçerek öde (3.10.6): kasiyer satırları (kişiye yazılı olsa bile) seçer, yalnızca seçilenler hesaptan düşer.
  * Hızlı seçim: Tümü · kişi · Ortak · Temizle. Seçim kalanın tamamıysa masa kapanır.
  */
-export function ItemSplit({ table, method, setMethod, onPay }) {
+export function ItemSplit({ table, method, setMethod, onPay, initialSel = null }) {
   const people = tablePeople(table);
   const open = (table.items || []).filter((i) => unpaidQty(i) > 0);
-  const [sel, setSel] = React.useState({});
+  const [sel, setSel] = React.useState(() => initialSel || {});
   const pick = selectionAmount(table, sel);
   const setN = (id, n) => setSel((s) => { const next = { ...s }; if (n > 0) next[id] = n; else delete next[id]; return next; });
   const selectWhere = (fn) => setSel(Object.fromEntries(open.filter(fn).map((i) => [i.id, unpaidQty(i)])));

@@ -49,7 +49,7 @@ function ProductCard({ product, qty, onAdd, onContent, deal }) {
   );
 }
 
-function Line({ item, open, onToggle, onEdit, onReduce, people = [] }) {
+function Line({ item, open, onToggle, onEdit, onReduce, people = [], picked }) {
   const { updateOrderItemQty, saveItemNote, moveLineToPerson } = usePos();
   const owner = ownerOf(item, people);
   // Gönderilmiş adet eksilecekse önce neden sorulur.
@@ -70,10 +70,12 @@ function Line({ item, open, onToggle, onEdit, onReduce, people = [] }) {
   const removed = withoutSummary(item);
   return (
     <div className="line-wrap">
-      <button type="button" className="line pressable" aria-expanded={open} onClick={onToggle}>
-        <span className="line-qty num">{item.qty}</span>
+      <button type="button" className={`line pressable${picked !== undefined ? " is-picking" : ""}${picked ? " is-picked" : ""}`} aria-expanded={picked === undefined ? open : undefined} aria-pressed={picked !== undefined ? picked > 0 : undefined} onClick={onToggle}>
+        {picked !== undefined
+          ? <span className="item-pick-check line-check">{picked > 0 && <Ic n="check" className="ic-sm" />}</span>
+          : <span className="line-qty num">{item.qty}</span>}
         <span>
-          <span className="line-name">{item.name}</span>
+          <span className="line-name">{picked !== undefined ? `${item.qty - Math.min(item.qty, item.paidQty || 0)}× ` : ""}{item.name}</span>
           {opts && <span className="line-opts">{opts}</span>}
           {item.paidQty > 0 && <span className="line-paid">{Math.min(item.qty, item.paidQty)} adedi ödendi</span>}
           {removed && <span className="line-without">{removed}</span>}
@@ -83,7 +85,7 @@ function Line({ item, open, onToggle, onEdit, onReduce, people = [] }) {
         </span>
         <span className="line-price">{formatTL(item.price * item.qty)}</span>
       </button>
-      {open && (
+      {open && picked === undefined && (
         <div className="line-tools">
           <span className="stepper">
             <button type="button" aria-label="Azalt" onClick={() => reduce(-1)}><Ic n="minus" className="ic-sm" /></button>
@@ -183,6 +185,11 @@ export function OrderView() {
   const [ticketOpen, setTicketOpen] = React.useState(false);
   const [editId, setEditId] = React.useState(null); // içeriği düzenlenen adisyon satırı
   const [payPersonId, setPayPersonId] = React.useState(null); // kişi şeridinden hızlı ödeme
+  // Adisyonda seçerek ödeme: "Seç" açıkken satıra dokunmak seçer; altta "Seçilenleri ödeme al".
+  const [picking, setPicking] = React.useState(false);
+  const [picked, setPicked] = React.useState({});
+  const [paySel, setPaySel] = React.useState(null);
+  React.useEffect(() => { setPicking(false); setPicked({}); }, [activeTableId]); // eslint-disable-line react-hooks/exhaustive-deps
   const [voiding, setVoiding] = React.useState(null); // {id, delta}: neden bekleyen iptal
   const badgeRef = React.useRef(null);
   const productsRef = React.useRef(null);
@@ -255,6 +262,7 @@ export function OrderView() {
   const empty = table.items.length === 0;
   const unsent = unsentCount(table.items);
   const people = tablePeople(table);
+  const selSum = selectionAmount(table, picked);
 
   return (
     <div className="order">
@@ -284,8 +292,10 @@ export function OrderView() {
           <div>
             <div className="ticket-sub">{empty ? "Yeni adisyon" : `Açık · ${fmtMin(min)}`}{table.guests ? ` · ${table.guests} kişi` : ""}</div>
             <h2 className="ticket-title">{table.name}</h2>
+            {picking && <div className="ticket-pick-sum" role="status">{selSum.count ? `${selSum.count} ürün seçildi · ${formatTL(selSum.amount)}` : "Ürün seçilmedi"}</div>}
           </div>
           <span style={{ display: "flex", gap: 8, alignItems: "center" }}>
+            {!empty && <button type="button" className={`btn ${picking ? "btn-primary" : "btn-secondary"}`} aria-pressed={picking} onClick={() => { setPicking((v) => !v); setPicked({}); }}>{picking ? "Seçimi bitir" : "Seç"}</button>}
             <span className={`count-badge num${count ? " has-items" : ""}`} ref={badgeRef} id="countBadge">{count}</span>
             <button type="button" className="btn btn-ghost btn-icon mobile-only" aria-label="Kapat" onClick={() => setTicketOpen(false)}><Ic n="x" /></button>
           </span>
@@ -298,7 +308,8 @@ export function OrderView() {
             <div key={g.id || "ortak"} className="line-group">
               {g.name && <div className="line-group-head"><span>{g.name}</span><span className="num">{formatTL(g.lines.reduce((s2, i) => s2 + i.price * i.qty, 0))}</span></div>}
               {g.lines.map((it) => (
-                <Line key={it.id} item={it} people={people} open={expanded === it.id} onToggle={() => setExpanded(expanded === it.id ? null : it.id)}
+                <Line key={it.id} item={it} people={people} open={expanded === it.id} picked={picking ? (unpaidQty(it) > 0 ? picked[it.id] || 0 : undefined) : undefined}
+                  onToggle={picking && unpaidQty(it) > 0 ? () => setPicked((p) => { const n = { ...p }; if (n[it.id]) delete n[it.id]; else n[it.id] = unpaidQty(it); return n; }) : () => setExpanded(expanded === it.id ? null : it.id)}
                   onEdit={products.some((p) => p.id === it.productId) ? () => openEdit(it) : null} onReduce={reduceLine} />
               ))}
             </div>
@@ -308,10 +319,12 @@ export function OrderView() {
           <div className="sum-row"><span>{count} ürün</span><span>{table.discount > 0 ? <span className="ticket-discount">İndirim −{formatTL(table.discount)}</span> : "KDV dahil"}</span></div>
           {table.paidAmount > 0 && <div className="sum-row"><span>Alınan kısmi ödeme</span><span>−{formatTL(table.paidAmount)}</span></div>}
           <div className="total-row"><span className="label" style={{ fontSize: "var(--fs-md)" }}>{table.paidAmount > 0 ? "Kalan" : "Toplam"}</span><span className="money-total">{formatTL(rest)}</span></div>
-          <div className="ticket-actions is-3">
+          <div className={`ticket-actions ${picking ? "is-pick" : "is-3"}`}>
             <button type="button" className="btn btn-secondary btn-lg" aria-label="İşlemler" title="İşlemler" onClick={() => sheet.open("islem")}><Ic n="sliders" /></button>
-            <button type="button" className="btn btn-secondary btn-lg" disabled={!unsent} onClick={sendOrder}><Ic n="send" className="ic-sm" />Gönder{unsent > 0 && <span className="num"> ({unsent})</span>}</button>
-            <button type="button" className="btn btn-primary btn-lg" disabled={empty || (sub <= 0 && rest <= 0 && !table.paidAmount)} onClick={() => sheet.open("odeme")}>Ödeme<Ic n="arrow" className="ic-sm" /></button>
+            {!picking && <button type="button" className="btn btn-secondary btn-lg" disabled={!unsent} onClick={sendOrder}><Ic n="send" className="ic-sm" />Gönder{unsent > 0 && <span className="num"> ({unsent})</span>}</button>}
+            {picking
+              ? <button type="button" className="btn btn-primary btn-lg" disabled={!selSum.count} onClick={() => { setPaySel(picked); setPicking(false); setPicked({}); sheet.open("odeme"); }}>Seçilenleri ödeme al</button>
+              : <button type="button" className="btn btn-primary btn-lg" disabled={empty || (sub <= 0 && rest <= 0 && !table.paidAmount)} onClick={() => { setPaySel(null); sheet.open("odeme"); }}>Ödeme<Ic n="arrow" className="ic-sm" /></button>}
           </div>
         </div>
       </aside>
@@ -319,7 +332,7 @@ export function OrderView() {
         <span><Ic n="receipt" /> {count} ürün</span><span className="money-total">{formatTL(rest)}</span>
       </button>
 
-      {sheet.current === "odeme" && <PaySheet table={table} onClose={sheet.close} />}
+      {sheet.current === "odeme" && <PaySheet table={table} initialSel={paySel} onClose={sheet.close} />}
       {sheet.current === "kisi" && payPersonId && <PersonPaySheet table={table} personId={payPersonId} onClose={sheet.close} />}
       {sheet.current === "islem" && <OpsSheet table={table} onClose={sheet.close} />}
       {sheet.current === "cesit" && optionPickerProduct && (

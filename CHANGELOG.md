@@ -3,6 +3,10 @@
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/). Sürüm numarası `package.json` ile birlikte artar.
 Başlıklar: Eklendi · Değişti · Düzeltildi · Güvenlik · Kaldırıldı.
 
+## [3.10.10] — 2026-12-10 (dal `release/canli-3.10.2`)
+### Eklendi
+- Adisyonda (masa ekranının sağındaki panel) "Seç": açıkken satıra dokunmak ürünü seçer (kişiye yazılı olsa bile), başlıkta "Ürün seçilmedi" / "n ürün seçildi · ₺X", altta "Ödeme" yerine "Seçilenleri ödeme al". Ödeme penceresi seçimle açılır; yalnızca seçilenler masa hesabından düşer, tamamı seçilirse masa kapanır.
+
 ## [3.10.9] — 2026-12-10 (dal `release/canli-3.10.2`)
 ### Düzeltildi
 - Bildirimler tema rengini kullanmıyordu: genel bildirim (toast) gri, stok uyarısı ve Stok rozeti sabit turuncuydu → hepsi seçilen vurgu rengiyle (uyarıda bayrak ikonu).

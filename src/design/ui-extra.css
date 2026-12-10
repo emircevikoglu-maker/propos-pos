@@ -325,3 +325,10 @@
 .alert { background: var(--primary-soft); border-color: var(--primary-line); }
 .alert-ic { color: var(--primary); }
 .rail-badge.is-warn { background: var(--primary); color: var(--primary-ink); }
+/* Adisyonda seçerek ödeme */
+.line.is-picking { grid-template-columns: 34px 1fr auto; }
+.line.is-picked { background: var(--primary-soft); }
+.line-check { margin: 3px 6px 0; }
+.line.is-picked .line-check { background: var(--primary); border-color: var(--primary); }
+.ticket-pick-sum { margin-top: 4px; font-size: var(--fs-sm); color: var(--primary); font-weight: var(--fw-label); }
+.ticket-actions.is-pick { grid-template-columns: auto 1fr; }
