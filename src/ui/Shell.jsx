@@ -230,7 +230,7 @@ export function Shell() {
       <GlobalSheets />
       {toast && (
         <div className="cel-layer" aria-live="polite">
-          <div className="cel-toast tone-neutral"><span className="cel-toast-ic"><Ic n="check" /></span><span className="cel-toast-body"><span className="cel-toast-title">{toast.message}</span></span></div>
+          <div className="cel-toast tone-theme"><span className="cel-toast-ic"><Ic n={toast.type === "warning" || toast.type === "error" ? "flag" : "check"} /></span><span className="cel-toast-body"><span className="cel-toast-title">{toast.message}</span></span></div>
         </div>
       )}
     </div>

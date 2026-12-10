@@ -318,3 +318,10 @@
 .people-tools .label { flex: 1 1 140px; }
 .people-tools .people-pay { order: 5; flex: 1 1 100%; margin-left: 0; }
 .pay-pick-btn { margin: 4px 0 12px; min-height: 52px; }
+
+/* Bildirimler tema (vurgu) rengini kullanır: genel bildirim, stok uyarısı, stok rozeti (3.10.9). */
+.cel-toast.tone-theme { border-color: var(--primary-line); }
+.tone-theme .cel-toast-ic { background: var(--primary-soft); color: var(--primary); }
+.alert { background: var(--primary-soft); border-color: var(--primary-line); }
+.alert-ic { color: var(--primary); }
+.rail-badge.is-warn { background: var(--primary); color: var(--primary-ink); }

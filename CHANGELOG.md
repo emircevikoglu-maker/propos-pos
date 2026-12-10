@@ -3,6 +3,10 @@
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/). Sürüm numarası `package.json` ile birlikte artar.
 Başlıklar: Eklendi · Değişti · Düzeltildi · Güvenlik · Kaldırıldı.
 
+## [3.10.9] — 2026-12-10 (dal `release/canli-3.10.2`)
+### Düzeltildi
+- Bildirimler tema rengini kullanmıyordu: genel bildirim (toast) gri, stok uyarısı ve Stok rozeti sabit turuncuydu → hepsi seçilen vurgu rengiyle (uyarıda bayrak ikonu).
+
 ## [3.10.8] — 2026-12-10 (dal `release/canli-3.10.2`)
 ### Düzeltildi (kullanıcı isteğine göre)
 - Ürün seçerek ödeme "Böl"ün altına gömülüydü → ödeme ekranında ayrı hızlı düğme "Ürün seçerek öde": ürünler fiyatlarıyla seçilir, "Seçilenleri al" yalnızca seçilenleri masa hesabından düşer; tamamı seçilirse masa kapanır.
