@@ -3,6 +3,12 @@
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/). Sürüm numarası `package.json` ile birlikte artar.
 Başlıklar: Eklendi · Değişti · Düzeltildi · Güvenlik · Kaldırıldı.
 
+## [3.10.11] — 2026-12-10 (dal `release/canli-3.10.2`)
+### Eklendi
+- Yemek kartı seçimi: ödemede yemek kartı seçilince hangi kartla alındığı seçilir (Multinet, Pluxee (Sodexo), Edenred (Ticket), Setcard, Metropol, Paye varsayılan). Tüm ödeme yollarında: Diğer → yemek kartıyla kapat, ürün seçerek öde, kişi ödemesi, eşit bölme, kişiye göre, tutar girerek kısmi ödeme.
+- Yönetim → Kimlik → "Yemek kartları": listeye özel kart ekle/kaldır (işletme ayarında, cihazlar arası senkron; arka uç değişikliği gerekmedi).
+- Satışa marka yazılır (`sale.mealCard`); raporlarda yöntem yine "Yemek Kartı". Analiz → Adisyonlar'da "Yemek Kartı · Multinet", Z raporu ödeme türünde markaya göre ayrı satır.
+
 ## [3.10.10] — 2026-12-10 (dal `release/canli-3.10.2`)
 ### Eklendi
 - Adisyonda (masa ekranının sağındaki panel) "Seç": açıkken satıra dokunmak ürünü seçer (kişiye yazılı olsa bile), başlıkta "Ürün seçilmedi" / "n ürün seçildi · ₺X", altta "Ödeme" yerine "Seçilenleri ödeme al". Ödeme penceresi seçimle açılır; yalnızca seçilenler masa hesabından düşer, tamamı seçilirse masa kapanır.

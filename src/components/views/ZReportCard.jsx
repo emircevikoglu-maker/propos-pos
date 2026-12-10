@@ -28,7 +28,7 @@ export function ZReportCard() {
     const daySales = (sales || []).filter((s) => s.timestamp && dayKey(s.timestamp) === day);
     const dayExp = (expenses || []).filter((e) => e.timestamp && dayKey(e.timestamp) === day);
     const staffName = (id) => (staffList || []).find((s) => s.id === id)?.name || "Bilinmiyor";
-    const byMethod = groupSum(daySales, (s) => s.paymentMethod, (s) => s.total);
+    const byMethod = groupSum(daySales, (s) => (s.mealCard ? `${s.paymentMethod} · ${s.mealCard}` : s.paymentMethod), (s) => s.total);
     const cashIn = sum(daySales.filter((s) => s.paymentMethod === "Nakit"), (s) => s.total);
     const cashOut = sum(dayExp.filter((e) => e.paymentMethod === "Nakit"), (e) => e.amount);
     return {

@@ -4,6 +4,7 @@ import { CURRENCY_OPTIONS, THEME_PRESETS } from "../../constants/initialData";
 import { Ic } from "../Ic";
 import { Card, Chips, Field, SwitchRow } from "../page";
 import { previewMoment } from "../../design/celebrations";
+import { mealCardList } from "../../utils/mealCards";
 
 const PREVIEWS = [["firstSale", "İlk satış"], ["goal", "Hedef"], ["record", "Rekor"], ["streak", "Seri"], ["zReport", "Gün sonu"]];
 
@@ -59,6 +60,7 @@ export function Identity() {
             ))}
           </div>
         </Card>
+        <MealCards />
         <Card span={12} title="Vurgu rengi" aside={<span className="label">Düğmeler ve vurgular</span>}>
           <div className="swatches">
             {THEME_PRESETS.map((p) => (
@@ -78,6 +80,34 @@ export function Identity() {
 }
 
 /** Kutlamalar ve hareket: yalnızca bu cihazı etkiler (senkronlanmaz). */
+/** Yemek kartı markaları: ödemede hangi kartla alındığı seçilir (satışa marka olarak yazılır, raporda yöntem "Yemek Kartı"). */
+function MealCards() {
+  const { brandSettings, setBrandSettings } = usePos();
+  const cards = mealCardList(brandSettings);
+  const [name, setName] = React.useState("");
+  const save = (list) => setBrandSettings((prev) => ({ ...prev, mealCards: list }));
+  const add = (e) => {
+    e.preventDefault();
+    const n = name.trim();
+    if (n && !cards.some((c) => c.toLocaleLowerCase("tr-TR") === n.toLocaleLowerCase("tr-TR"))) save(mealCardList({ mealCards: [...cards, n] }));
+    setName("");
+  };
+  return (
+    <Card span={12} title="Yemek kartları" aside={<span className="label">Ödemede seçilir</span>}>
+      <div className="ops-row" style={{ marginBottom: 10 }}>
+        {cards.map((c) => (
+          <button key={c} type="button" className="chip" aria-label={`${c} kaldır`} onClick={() => save(cards.filter((x) => x !== c))}>{c} ×</button>
+        ))}
+        {cards.length === 0 && <span className="label">Liste boş: ödemede yalnızca "Yemek kartı" seçilir.</span>}
+      </div>
+      <form className="ops-row" onSubmit={add}>
+        <input className="field-input" style={{ flex: 1, minWidth: 140 }} maxLength={30} value={name} onChange={(e) => setName(e.target.value)} placeholder="Yeni kart (örn. Ticket Restaurant)" aria-label="Yemek kartı adı" />
+        <button type="submit" className="btn btn-secondary" disabled={!name.trim()}><Ic n="plus" className="ic-sm" />Ekle</button>
+      </form>
+    </Card>
+  );
+}
+
 export function Feel() {
   const { celebration, updateCelebration } = usePos();
   const [goalText, setGoalText] = React.useState(celebration && celebration.goal ? String(celebration.goal) : "");

@@ -32,6 +32,7 @@ import { renderTickets, printHtml } from "../print/render";
 import { loadDevicePrint, saveDevicePrint } from "../print/device";
 import { removalEffect, lineVoid, receiptVoid, appendVoids, cleanStreak } from "../utils/voids";
 import { applyCampaign, repriceLine } from "../utils/campaigns";
+import { splitMethod } from "../utils/mealCards";
 import { findByBarcode, cleanBarcode, barcodeTaken, normalizeGuests } from "../utils/posHelpers";
 import { exportExcelByCategory as runExcelExport } from "../utils/excelExport";
 const r2 = (n) => Math.round(n * 100) / 100;
@@ -574,10 +575,11 @@ export function PosProvider({ children }) {
   };
 
   // receipt: kişiye göre bölmede son ödeyenin fişi (masanın tamamı yerine yalnızca onun ürünleri).
-  const completeTableOrder = (paymentMethod, { change = 0, receipt = null } = {}) => {
+  const completeTableOrder = (rawMethod, { change = 0, receipt = null } = {}) => {
+    const { method: paymentMethod, mealCard } = splitMethod(rawMethod); // "Yemek Kartı · Marka" → yöntem + marka
     if (!activeTable?.items.length) return;
     const { gross, discount, remaining: remainingTotal } = closingTotals(activeTable);
-    const newSale = { id: `sl-${Date.now()}`, timestamp: new Date().toISOString(), guests: normalizeGuests(activeTable.guests), tableName: activeTable.name, staffId: activeTable.staffId || staffList[0]?.id, paymentMethod, subtotal: gross, discount, total: remainingTotal, items: activeTable.items };
+    const newSale = { id: `sl-${Date.now()}`, timestamp: new Date().toISOString(), guests: normalizeGuests(activeTable.guests), tableName: activeTable.name, staffId: activeTable.staffId || staffList[0]?.id, paymentMethod, ...(mealCard ? { mealCard } : {}), subtotal: gross, discount, total: remainingTotal, items: activeTable.items };
     const snap = { tables, sales, ingredients };
     const closedName = activeTable.name;
     setLastClosed({ id: activeTable.id, at: Date.now() });
@@ -589,21 +591,22 @@ export function PosProvider({ children }) {
     setActiveTableId(null);
     // 5 sn içinde geri alınabilir; kutlama yalnızca kalıcılaşınca (geri alınan satış kutlanmaz).
     offerUndo(
-      `${closedName} kapatıldı · ${formatTL(remainingTotal)} · ${paymentMethod}${change > 0 ? ` · para üstü ${formatTL(change)}` : ""} · ${staffName}`,
+      `${closedName} kapatıldı · ${formatTL(remainingTotal)} · ${rawMethod}${change > 0 ? ` · para üstü ${formatTL(change)}` : ""} · ${staffName}`,
       () => { setTables(snap.tables); setSales(snap.sales); setIngredients(snap.ingredients); setLastClosed(null); },
       () => celebrateSale({ sales: [newSale, ...snap.sales], sale: newSale, goal: celebration.goal, streak: cleanStreak([newSale, ...snap.sales], voidLog).current })
     );
   };
 
   // Böl akışı hesaplanan payla, "tutar gir" adımı girilen tutarla çağırır.
-  const handlePartialPayment = (paymentMethod, value) => {
+  const handlePartialPayment = (rawMethod, value) => {
+    const { method: paymentMethod, mealCard } = splitMethod(rawMethod); // "Yemek Kartı · Marka" → yöntem + marka
     const amount = Number(value);
     if (!activeTable || !amount || amount <= 0) return;
     const subtotal = activeTable.items.reduce((sum, i) => sum + i.price * i.qty, 0);
     if (amount >= subtotal - (activeTable.discount || 0) - (activeTable.paidAmount || 0)) {
-      return completeTableOrder(paymentMethod);
+      return completeTableOrder(rawMethod);
     }
-    setSales((prev) => [{ id: `sl-part-${Date.now()}`, timestamp: new Date().toISOString(), tableName: `${activeTable.name} (Kısmi Ödeme)`, staffId: activeTable.staffId || staffList[0]?.id, paymentMethod, subtotal: amount, discount: 0, total: amount, items: [paymentLine("Kısmi Hesap Tahsilatı", amount)] }, ...prev]);
+    setSales((prev) => [{ id: `sl-part-${Date.now()}`, timestamp: new Date().toISOString(), tableName: `${activeTable.name} (Kısmi Ödeme)`, staffId: activeTable.staffId || staffList[0]?.id, paymentMethod, ...(mealCard ? { mealCard } : {}), subtotal: amount, discount: 0, total: amount, items: [paymentLine("Kısmi Hesap Tahsilatı", amount)] }, ...prev]);
     setTables((prev) => prev.map((t) => (t.id === activeTable.id ? { ...t, paidAmount: (t.paidAmount || 0) + amount } : t)));
     showToast(`${activeTable.name} için ${formatTL(amount)} (${paymentMethod}) kısmi ödeme alındı.`);
   };
@@ -630,7 +633,8 @@ export function PosProvider({ children }) {
   };
   const moveLineToPerson = (lineId, personId, count) => updateActiveTable((t) => ({ ...t, items: moveLine(t.items, lineId, personId, count) }));
   /** Kişinin hesabını alır. Tutar kalan toplamı karşılıyorsa masa kapanır. */
-  const handlePersonPayment = (personId, paymentMethod, value, { change = 0, shareCommon = true } = {}) => {
+  const handlePersonPayment = (personId, rawMethod, value, { change = 0, shareCommon = true } = {}) => {
+    const { method: paymentMethod, mealCard } = splitMethod(rawMethod); // "Yemek Kartı · Marka" → yöntem + marka
     if (!activeTable) return null;
     const person = tablePeople(activeTable).find((p) => p.id === personId);
     const amount = Math.round((Number(value) || 0) * 100) / 100;
@@ -639,8 +643,8 @@ export function PosProvider({ children }) {
     const row = bill.people.find((p) => p.id === personId);
     const staffId = activeTable.staffId || staffList[0]?.id;
     const receipt = { tableName: `${activeTable.name} · ${person.name}`, staffId, paymentMethod, items: personReceiptItems(row), discount: row ? row.discount : 0, total: amount };
-    if (amount >= bill.remaining - 0.009) { completeTableOrder(paymentMethod, { change, receipt }); return "closed"; }
-    const sale = { id: `sl-part-${Date.now()}`, timestamp: new Date().toISOString(), tableName: receipt.tableName, person: person.name, staffId, paymentMethod, subtotal: amount, discount: 0, total: amount, items: [paymentLine(`${person.name} hesabı`, amount)] };
+    if (amount >= bill.remaining - 0.009) { completeTableOrder(rawMethod, { change, receipt }); return "closed"; }
+    const sale = { id: `sl-part-${Date.now()}`, timestamp: new Date().toISOString(), tableName: receipt.tableName, person: person.name, staffId, paymentMethod, ...(mealCard ? { mealCard } : {}), subtotal: amount, discount: 0, total: amount, items: [paymentLine(`${person.name} hesabı`, amount)] };
     setSales((prev) => [sale, ...prev]);
     // Ürün adetleri raporda masa kapanınca bir kez sayılır; fişte ise kişinin kendi ürünleri yazar.
     if (printDevice.receiptAfterPay) printSaleReceipt({ ...receipt, timestamp: sale.timestamp });
@@ -653,15 +657,16 @@ export function PosProvider({ children }) {
    * Ürün seçerek ödeme (3.10.6): kasiyer adisyondan ürünleri (kişiye yazılı olsa bile) seçip tahsil eder.
    * sel: { lineId: adet }. Seçim kalanın tamamını karşılıyorsa masa normal kapanır.
    */
-  const handleItemPayment = (sel, paymentMethod, { change = 0 } = {}) => {
+  const handleItemPayment = (sel, rawMethod, { change = 0 } = {}) => {
+    const { method: paymentMethod, mealCard } = splitMethod(rawMethod); // "Yemek Kartı · Marka" → yöntem + marka
     if (!activeTable) return null;
     const pick = selectionAmount(activeTable, sel);
     if (pick.amount <= 0) return null;
     const staffId = activeTable.staffId || staffList[0]?.id;
     const receipt = { tableName: `${activeTable.name} · seçili ürünler`, staffId, paymentMethod, items: pick.lines, discount: r2(pick.gross - pick.amount), total: pick.amount };
-    if (pick.closes) { completeTableOrder(paymentMethod, { change, receipt }); return "closed"; }
+    if (pick.closes) { completeTableOrder(rawMethod, { change, receipt }); return "closed"; }
     const label = pick.lines.map((i) => `${i.qty}× ${i.name}`).join(", ").slice(0, 120);
-    const sale = { id: `sl-part-${Date.now()}`, timestamp: new Date().toISOString(), tableName: receipt.tableName, staffId, paymentMethod, subtotal: pick.amount, discount: 0, total: pick.amount, items: [paymentLine(`Seçili ürünler: ${label}`, pick.amount)] };
+    const sale = { id: `sl-part-${Date.now()}`, timestamp: new Date().toISOString(), tableName: receipt.tableName, staffId, paymentMethod, ...(mealCard ? { mealCard } : {}), subtotal: pick.amount, discount: 0, total: pick.amount, items: [paymentLine(`Seçili ürünler: ${label}`, pick.amount)] };
     setSales((prev) => [sale, ...prev]);
     if (printDevice.receiptAfterPay) printSaleReceipt({ ...receipt, timestamp: sale.timestamp });
     updateActiveTable((t) => applyItemPayment(t, sel, pick.amount));

@@ -177,7 +177,7 @@ function Receipts() {
                       <td>{s.tableName}</td>
                       <td>{st?.name || "Kasa"}</td>
                       <td className="muted cell-clip">{s.items.map((i) => `${i.qty}× ${i.name}`).join(", ")}</td>
-                      <td><Tag tone={METHOD_TONE[s.paymentMethod]}>{s.paymentMethod}</Tag></td>
+                      <td><Tag tone={METHOD_TONE[s.paymentMethod]}>{s.paymentMethod}{s.mealCard ? ` · ${s.mealCard}` : ""}</Tag></td>
                       <td className="r">{formatTL(s.total)}</td>
                       <td className="r">
                         <span className="row-actions">

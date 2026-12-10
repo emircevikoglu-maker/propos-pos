@@ -332,3 +332,4 @@
 .line.is-picked .line-check { background: var(--primary); border-color: var(--primary); }
 .ticket-pick-sum { margin-top: 4px; font-size: var(--fs-sm); color: var(--primary); font-weight: var(--fw-label); }
 .ticket-actions.is-pick { grid-template-columns: auto 1fr; }
+.meal-row { gap: 6px; }
