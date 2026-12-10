@@ -3,6 +3,11 @@
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/). Sürüm numarası `package.json` ile birlikte artar.
 Başlıklar: Eklendi · Değişti · Düzeltildi · Güvenlik · Kaldırıldı.
 
+## [3.10.4] — 2026-12-10
+Canlıdaki (production) sürümün GitHub'daki karşılığı sabitlendi: `main` = `c6f6b1a` + bu sürüm numarası, etiket `v3.10.4`. Sonraki değişiklik bu tabanın üstüne gelir (plan: `docs/plans/3.10.4.md`).
+### Eklendi
+- Sunucu teşhisi (`c6f6b1a`): `data/TESHIS.txt` tetik dosyası varken her istek `data/TESHIS-SONUC.txt`'ye router/env/dosya durumunu bir satır yazar (sırlar ve gizli panel yolu maskeli); 10 satırda tetik silinir.
+
 ## [3.10.3] — 2026-12-04
 ### Düzeltildi
 - **`.env` paylaşımlı barındırmada okunmuyordu (InfinityFree):** değerler `putenv` ile ortama yazılıp `getenv` ile okunuyordu; barındırma bunu engelleyince `.env`'deki hiçbir ayar (panel yolu, realtime, Supabase) canlıda etkili olmuyordu. Artık `.env` süreç içinde tutulur ve tüm arka uç `ProPos\env()` ile okur (önce gerçek ortam, sonra `.env`). `putenv` tamamen kapalı PHP'de eski sürüm ölümcül hata veriyordu; yenisi çalışır.
