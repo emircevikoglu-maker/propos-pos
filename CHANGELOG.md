@@ -3,6 +3,15 @@
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/). Sürüm numarası `package.json` ile birlikte artar.
 Başlıklar: Eklendi · Değişti · Düzeltildi · Güvenlik · Kaldırıldı.
 
+## [3.10.7] — 2026-12-10 (dal `release/canli-3.10.2`)
+Canlı sunucuyla birebir taban: 10 Aralık kopyası = 3.10.2 (`9a1c42a`). 3.10.3 (`.env` putenv düzeltmesi; canlıda `.env` zaten okunuyor, gerekçe geçersiz) ve sunucu teşhisi BU SÜRÜMDE YOK.
+### Eklendi
+- Ürün seçerek öde (Böl → "Ürün seç"): satırlar kişiye yazılı olsa bile seçilir, adet ayarlanır; hızlı seçim Tümü/kişi/Ortak/Temizle; yalnızca seçilenler hesaptan düşer; kalanın tamamı seçilirse masa kapanır.
+- Kişi şeridinden ödeme: kişi seçilince "Öde · ₺X", tek düğmeyle o kişinin hesabı; kalanı kapatırsa masa kapanır.
+- Satırda "n adedi ödendi"; ödenmiş adet azaltılamaz. Veri: `paidQty`, `itemPaidAmount` (senkron delta).
+### Değişti
+- PWA ikonları canlıdaki tasarımla.
+
 ## [3.10.2] — 2026-12-04
 ### Eklendi
 - **Kişi fişi:** kişiye göre bölmede "Ödeme sonrası adisyon yazdır" açıksa her kişinin fişinde yalnızca kendi ürünleri ve (varsa) ortak ürünlerden payı yazar; masayı kapatan son ödemede de öyle.

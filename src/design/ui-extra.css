@@ -301,3 +301,19 @@
 .person-pay-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .person-pay.is-paid { opacity: .6; }
 .person-pay-head .num { font-weight: var(--fw-head); }
+
+/* Ürün seçerek ödeme + kişi şeridinden ödeme (3.10.6) */
+.item-quick { margin: 12px 0; }
+.item-pick { display: grid; gap: 8px; max-height: 46vh; overflow-y: auto; }
+.item-pick-row { display: flex; align-items: center; gap: 8px; border-radius: var(--r-md); background: var(--surface-2); border: 1px solid var(--line-soft); padding-right: 6px; }
+.item-pick-row.is-on { border-color: var(--primary-line); background: var(--primary-soft); }
+.item-pick-main { flex: 1; min-width: 0; min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 8px 12px; text-align: left; }
+.item-pick-check { width: 22px; height: 22px; flex: none; border-radius: 6px; border: 2px solid var(--line); display: grid; place-items: center; color: var(--primary-ink); }
+.item-pick-row.is-on .item-pick-check { background: var(--primary); border-color: var(--primary); }
+.item-pick-name { flex: 1; min-width: 0; }
+.line-paid { display: block; font-size: var(--fs-xs); color: var(--success); margin-top: 2px; }
+.people-pay { margin-left: auto; }
+@media (max-width: 600px) { .item-pick-row { flex-wrap: wrap; padding: 0 0 6px; } .item-pick-row .stepper { margin-left: 46px; } }
+.people-tools { flex-wrap: wrap; }
+.people-tools .label { flex: 1 1 140px; }
+.people-tools .people-pay { order: 5; flex: 1 1 100%; margin-left: 0; }
