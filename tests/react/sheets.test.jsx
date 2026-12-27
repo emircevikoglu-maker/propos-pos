@@ -110,7 +110,7 @@ describe("ödeme adımları", () => {
   it("nakitte para üstü kapanışa iletilir", () => {
     ctx = payCtx();
     wrap(<PaySheet table={table} onClose={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: "Nakit" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Nakit" }));
     fireEvent.click(screen.getByRole("button", { name: /^₺500$/ }));
     fireEvent.click(screen.getByRole("button", { name: /Ödemeyi al/ }));
     expect(ctx.completeTableOrder).toHaveBeenCalledWith("Nakit", { change: 200 });

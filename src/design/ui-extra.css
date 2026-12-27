@@ -413,3 +413,10 @@
 .item-pick-main { min-height: 44px; padding: 6px 12px; }
 .item-quick { margin: 4px 0 8px; }
 .pay-panel .ops-row[style] { margin: 8px 0 6px !important; }
+
+/* Ödeme yöntemi sekmeleri (3.10.16): yuvarlak kutu değil, alt çizgili sekme. */
+.pay-tabs { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--line); margin: 4px 0 14px; }
+.pay-tab { min-height: 44px; padding: 0 6px; border-radius: 0; color: var(--text-3); font-weight: var(--fw-label); font-size: var(--fs-md); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.pay-tab:hover { color: var(--text-1); }
+.pay-tab[aria-selected="true"] { color: var(--primary); border-bottom-color: var(--primary); }
+.pay-total-compact { display: grid; justify-items: center; gap: 2px; padding: 0 0 10px; }

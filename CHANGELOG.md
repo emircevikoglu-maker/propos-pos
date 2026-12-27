@@ -3,6 +3,11 @@
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/). Sürüm numarası `package.json` ile birlikte artar.
 Başlıklar: Eklendi · Değişti · Düzeltildi · Güvenlik · Kaldırıldı.
 
+## [3.10.16] — 2026-12-27 (dal `tasarim/odeme-sade`)
+### Değişti
+- Ödeme yöntemleri (Nakit · Kart · Yemek kartı · Ürün seç) büyük yuvarlak kutular yerine alt çizgili sekme; etkin sekme vurgu renginde.
+- "Ürün seç" sekmesinde üstteki büyük tutar seçilenlerin toplamını gösterir ("Seçilen 1 ürün · masa ₺455" + ₺115); seçim yoksa "Ürün seçilmedi" ve ₺0. Diğer sekmelerde masa toplamı.
+
 ## [3.10.15] — 2026-12-27 (dal `tasarim/odeme-sade`)
 ### Eklendi
 - 3.10.14'teki yemek kartı marka dağılımı (Analiz) bu deneme dalına da alındı.

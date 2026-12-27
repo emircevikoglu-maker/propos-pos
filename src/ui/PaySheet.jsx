@@ -78,6 +78,7 @@ function MainStep({ table, onClose, onAmount, onCari, initialSel = null }) {
   const mealCards = useMealCards();
   const [brand, setBrand] = React.useState(mealCards[0] || "");
   const [paid, setPaid] = React.useState(0);
+  const [itemPick, setItemPick] = React.useState({ count: 0, amount: 0 }); // Ürün seç: üstteki tutar seçilenlerin toplamı
   const panelRef = React.useRef(null);
   const chgRef = React.useRef(null);
   const total0 = React.useRef(sum).current; // eşit pay pencere açıldığındaki tutardan
@@ -112,12 +113,19 @@ function MainStep({ table, onClose, onAmount, onCari, initialSel = null }) {
       title={table.name}
       foot={hasFoot ? <button type="button" className="btn btn-primary btn-lg btn-block" onClick={go}>{cta}</button> : null}
     >
-      <div className="pay-total pay-total-compact"><span className="money-total">{formatTL(sum)}</span></div>
-      <div className="pay-methods is-4" role="group" aria-label="Ödeme yöntemi">
-        {[["cash", "cash", "Nakit"], ["card", "card", "Kart"], ["meal", "receipt", "Yemek kartı"], ["items", "check", "Ürün seç"]].map(([k, ic, l]) => (
-          <button key={k} type="button" className="pay-method pressable" aria-pressed={method === k} onClick={() => pick(k)}><Ic n={ic} />{l}</button>
+      <div className="pay-tabs" role="tablist" aria-label="Ödeme yöntemi">
+        {[["cash", "Nakit"], ["card", "Kart"], ["meal", "Yemek kartı"], ["items", "Ürün seç"]].map(([k, l]) => (
+          <button key={k} type="button" role="tab" className="pay-tab" aria-selected={method === k} onClick={() => pick(k)}>{l}</button>
         ))}
       </div>
+      {method === "items" ? (
+        <div className="pay-total pay-total-compact">
+          <span className="label">{itemPick.count ? `Seçilen ${itemPick.count} ürün` : "Ürün seçilmedi"} · masa {formatTL(sum)}</span>
+          <span className="money-total">{formatTL(itemPick.amount)}</span>
+        </div>
+      ) : (
+        <div className="pay-total pay-total-compact"><span className="money-total">{formatTL(sum)}</span></div>
+      )}
       <div className="pay-panel" ref={panelRef}>
         {method === "cash" && (
           <div className="pay-cash">
@@ -136,7 +144,7 @@ function MainStep({ table, onClose, onAmount, onCari, initialSel = null }) {
           </div>
         )}
         {method === "items" && (
-          <ItemSplit table={table} initialSel={initialSel} method={splitMethod} setMethod={setSplitMethod} onPay={(sel) => handleItemPayment(sel, splitMethod)} />
+          <ItemSplit table={table} initialSel={initialSel} method={splitMethod} setMethod={setSplitMethod} onPay={(sel) => handleItemPayment(sel, splitMethod)} onPick={setItemPick} />
         )}
         {method === "person" && (
           <PersonSplit table={table} method={splitMethod} setMethod={setSplitMethod} shareCommon={shareCommon} setShareCommon={setShareCommon}
@@ -221,11 +229,12 @@ function PersonSplit({ table, method, setMethod, shareCommon, setShareCommon, on
  * Ürün seçerek öde (3.10.6): kasiyer satırları (kişiye yazılı olsa bile) seçer, yalnızca seçilenler hesaptan düşer.
  * Hızlı seçim: Tümü · kişi · Ortak · Temizle. Seçim kalanın tamamıysa masa kapanır.
  */
-export function ItemSplit({ table, method, setMethod, onPay, initialSel = null }) {
+export function ItemSplit({ table, method, setMethod, onPay, initialSel = null, onPick }) {
   const people = tablePeople(table);
   const open = (table.items || []).filter((i) => unpaidQty(i) > 0);
   const [sel, setSel] = React.useState(() => initialSel || {});
   const pick = selectionAmount(table, sel);
+  React.useEffect(() => { if (onPick) onPick({ count: pick.count, amount: pick.amount }); }, [pick.count, pick.amount]); // eslint-disable-line react-hooks/exhaustive-deps
   const setN = (id, n) => setSel((s) => { const next = { ...s }; if (n > 0) next[id] = n; else delete next[id]; return next; });
   const selectWhere = (fn) => setSel(Object.fromEntries(open.filter(fn).map((i) => [i.id, unpaidQty(i)])));
   const nameOf = (i) => { const o = ownerOf(i, people); return o ? people.find((p) => p.id === o).name : people.length ? "Ortak" : ""; };
