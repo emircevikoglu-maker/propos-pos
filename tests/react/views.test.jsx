@@ -161,6 +161,18 @@ describe("AnalyticsView", () => {
     expect(ctx.exportExcelByCategory).toHaveBeenCalledWith("overview");
   });
 
+  it("özet: yemek kartı markaya göre ayrı listelenir", () => {
+    ctx = { ...base(), filteredSales: [
+      { ...sale, id: "m1", paymentMethod: "Yemek Kartı", mealCard: "Multinet", total: 150 },
+      { ...sale, id: "m2", paymentMethod: "Yemek Kartı", mealCard: "Setcard", total: 90 },
+      { ...sale, id: "m3", paymentMethod: "Yemek Kartı", mealCard: "Multinet", total: 50 }
+    ] };
+    wrap(<AnalyticsView />);
+    expect(screen.getByText("Yemek kartı · markaya göre")).toBeTruthy();
+    const row = screen.getByText("Multinet").closest(".rank-row");
+    expect(row.textContent).toMatch(/200/);
+  });
+
   it("adisyonlar: fişi incele ve kaydı sil bağlıdır", () => {
     ctx = { ...base(), analyticsSubTab: "receipts" };
     wrap(<AnalyticsView />);

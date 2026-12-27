@@ -3,6 +3,10 @@
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/). Sürüm numarası `package.json` ile birlikte artar.
 Başlıklar: Eklendi · Değişti · Düzeltildi · Güvenlik · Kaldırıldı.
 
+## [3.10.15] — 2026-12-27 (dal `tasarim/odeme-sade`)
+### Eklendi
+- 3.10.14'teki yemek kartı marka dağılımı (Analiz) bu deneme dalına da alındı.
+
 ## [3.10.13] — 2026-12-27 (dal `tasarim/odeme-sade`, deneme; yedek: `yedek/3.10.12`)
 ### Değişti
 - Ödeme penceresi sadeleşti: tek sırada dört ana yol (Nakit · Kart · Yemek kartı · Ürün seç); ayrı "Ürün seçerek öde" düğmesi, "Böl" ve "Diğer" kalktı. Seyrek işler (Eşit böl · Kişiye göre · Tutar gir · Cariye yaz · İkram) altta tek satır bağlantı; yazdırma tercihi küçük onay kutusu.
