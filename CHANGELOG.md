@@ -3,6 +3,11 @@
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/). Sürüm numarası `package.json` ile birlikte artar.
 Başlıklar: Eklendi · Değişti · Düzeltildi · Güvenlik · Kaldırıldı.
 
+## [3.10.13] — 2026-12-27 (dal `tasarim/odeme-sade`, deneme; yedek: `yedek/3.10.12`)
+### Değişti
+- Ödeme penceresi sadeleşti: tek sırada dört ana yol (Nakit · Kart · Yemek kartı · Ürün seç); ayrı "Ürün seçerek öde" düğmesi, "Böl" ve "Diğer" kalktı. Seyrek işler (Eşit böl · Kişiye göre · Tutar gir · Cariye yaz · İkram) altta tek satır bağlantı; yazdırma tercihi küçük onay kutusu.
+- Pencerelerde kaydırma çubuğu gizli; ürün listesi ekran yüksekliğine göre sığar, yalnızca kendi alanında kayar.
+
 ## [3.10.12] — 2026-12-27 (dal `release/canli-3.10.2`)
 ### Eklendi
 - Açık / koyu tema: Yönetim → Görünüm (Koyu · Açık · Sistem) ya da sağ üst menü → "Görünüm". Cihaza özel; ilk çizimden önce uygulanır. Yalnızca renk token'ları değişir (`src/design/theme.js`, `ui-extra.css` açık tema bloğu).

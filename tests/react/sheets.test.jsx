@@ -105,7 +105,7 @@ describe("ödeme adımları", () => {
     applyEsnafDiscount: true, setApplyEsnafDiscount: vi.fn(), esnafOrderNote: "", setEsnafOrderNote: vi.fn(),
     quickNewEsnafName: "", setQuickNewEsnafName: vi.fn(), handleQuickCreateEsnaf: vi.fn(), handleConfirmEsnafCharge: vi.fn(() => "closed")
   });
-  const other = () => fireEvent.click(screen.getByRole("button", { name: "Diğer" }));
+  const other = () => {}; // 3.10.13: seyrek işler doğrudan alttaki bağlantı satırında
 
   it("nakitte para üstü kapanışa iletilir", () => {
     ctx = payCtx();
@@ -121,7 +121,7 @@ describe("ödeme adımları", () => {
     const onClose = vi.fn();
     wrap(<PaySheet table={table} onClose={onClose} />);
     other();
-    fireEvent.click(screen.getByRole("button", { name: /Tutar girerek/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Tutar gir" }));
     expect(screen.getByRole("button", { name: "Nakit al" }).disabled).toBe(true);
     fireEvent.change(screen.getByLabelText(/Tahsil edilecek/), { target: { value: "120" } });
     fireEvent.click(screen.getByRole("button", { name: /Nakit al/ }));
@@ -133,7 +133,7 @@ describe("ödeme adımları", () => {
     ctx = payCtx();
     const view = wrap(<PaySheet table={table} onClose={vi.fn()} />);
     other();
-    fireEvent.click(screen.getByRole("button", { name: /Esnaf cariye yaz/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Cariye yaz" }));
     fireEvent.click(screen.getByRole("button", { name: /270.*Berber carisine yaz/ }));
     expect(ctx.handleConfirmEsnafCharge).toHaveBeenCalledWith({ mode: "full", amount: 270 });
     view.unmount();
@@ -141,7 +141,7 @@ describe("ödeme adımları", () => {
     const onClose = vi.fn();
     wrap(<PaySheet table={table} onClose={onClose} />);
     other();
-    fireEvent.click(screen.getByRole("button", { name: /Tutar girerek/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Tutar gir" }));
     fireEvent.change(screen.getByLabelText(/Tahsil edilecek/), { target: { value: "50" } });
     fireEvent.click(screen.getByRole("button", { name: /Bu tutarı esnaf cariye yaz/ }));
     fireEvent.click(screen.getByRole("button", { name: /carisine yaz/ }));

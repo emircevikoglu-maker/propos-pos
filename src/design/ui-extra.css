@@ -392,3 +392,24 @@
   }
 }
 :root[data-theme="light"] .auth-wrap.is-overlay, :root[data-theme="light"] .auth-overlay > .auth-wrap { background: rgba(244, 241, 237, .94); }
+
+/* Sade ödeme penceresi (3.10.13): kaydırma çubuğu yok, seyrek işler tek satır bağlantı. */
+.sheet { scrollbar-width: none; }
+.sheet::-webkit-scrollbar { display: none; }
+.pay-total-compact { padding: 2px 0 10px; text-align: center; }
+.pay-panel:empty { display: none; }
+.pay-hint { padding: 8px 2px; }
+.pay-cash .change { margin-top: 10px; }
+.item-pick { max-height: min(38vh, 300px); scrollbar-width: none; }
+.item-pick::-webkit-scrollbar { display: none; }
+.pay-more { display: flex; flex-wrap: wrap; gap: 4px 14px; justify-content: center; padding: 12px 0 4px; border-top: 1px solid var(--line-soft); margin-top: 12px; }
+.pay-link { min-height: 40px; padding: 0 6px; color: var(--text-2); font-size: var(--fs-sm); font-weight: var(--fw-label); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
+.pay-link:hover, .pay-link.is-on { color: var(--primary); text-decoration-color: var(--primary-line); }
+.pay-link.is-danger { color: var(--danger); }
+.pay-print { display: flex; align-items: center; gap: 8px; justify-content: center; font-size: var(--fs-xs); color: var(--text-3); padding-top: 4px; min-height: 36px; }
+.pay-print input { width: 18px; height: 18px; accent-color: var(--primary); }
+.pay-panel { min-height: 96px; }
+.item-pick { gap: 6px; max-height: clamp(132px, calc(100dvh - 520px), 300px); }
+.item-pick-main { min-height: 44px; padding: 6px 12px; }
+.item-quick { margin: 4px 0 8px; }
+.pay-panel .ops-row[style] { margin: 8px 0 6px !important; }

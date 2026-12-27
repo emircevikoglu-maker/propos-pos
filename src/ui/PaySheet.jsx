@@ -61,120 +61,112 @@ export function PaySheet({ table, onClose, initialSel = null }) {
   return <MainStep table={table} onClose={onClose} initialSel={initialSel} onAmount={() => setStep({ name: "amount" })} onCari={() => setStep({ name: "cari" })} />;
 }
 
+/**
+ * Ödeme (sade, 3.10.13): dört ana yol tek sırada — Nakit · Kart · Yemek kartı · Ürün seç.
+ * Seyrek işler (eşit böl, kişiye göre, tutar gir, cariye yaz, ikram) altta tek satır küçük bağlantılar.
+ * Pencere kaydırma çubuğu göstermez; uzun ürün listesi yalnızca kendi alanında kayar.
+ */
 function MainStep({ table, onClose, onAmount, onCari, initialSel = null }) {
   const { completeTableOrder, handlePartialPayment, handlePersonPayment, handleItemPayment, printDevice, updatePrintDevice } = usePos();
   const hasPeople = tablePeople(table).length > 0;
-  const [splitMode, setSplitMode] = React.useState(hasPeople ? "person" : "items");
   const [shareCommon, setShareCommon] = React.useState(true);
   const sum = tableRemaining(table);
-  const [method, setMethod] = React.useState(initialSel ? "items" : "card"); // adisyonda seçilip gelindiyse doğrudan ürün seçimi
+  const [method, setMethod] = React.useState(initialSel ? "items" : "card"); // cash | card | meal | items | equal | person
   const [received, setReceived] = React.useState(sum);
   const [split, setSplit] = React.useState(2);
   const [splitMethod, setSplitMethod] = React.useState("Kredi Kartı");
+  const mealCards = useMealCards();
+  const [brand, setBrand] = React.useState(mealCards[0] || "");
   const [paid, setPaid] = React.useState(0);
   const panelRef = React.useRef(null);
   const chgRef = React.useRef(null);
-  const total0 = React.useRef(sum).current; // pay hesabı pencere açıldığındaki tutardan
+  const total0 = React.useRef(sum).current; // eşit pay pencere açıldığındaki tutardan
   const share = Math.round((total0 / split) * 100) / 100;
-  const isLast = method === "split" && paid >= split - 1;
+  const isLast = method === "equal" && paid >= split - 1;
   const chg = Math.max(0, received - sum);
-
-  const mealCards = useMealCards();
-  const byPerson = method === "split" && splitMode === "person";
-  const byItems = method === "items" || (method === "split" && splitMode === "items");
   const pick = (m) => { if (paid) return; setMethod(m); requestAnimationFrame(() => panelRef.current && M.rise(panelRef.current, 0, 6)); };
 
   // Kapatma, bağlamdaki yönlendirmeyi (masa + pencere girdilerini geri alma) tetikler; ayrıca onClose çağrılmaz.
   const finish = (label, change) => completeTableOrder(label, change ? { change } : undefined);
-
   const go = () => {
     if (method === "cash") return finish("Nakit", chg);
     if (method === "card") return finish("Kredi Kartı");
-    if (method === "split") {
+    if (method === "meal") return finish(mealMethod(brand));
+    if (method === "equal") {
       if (isLast) return finish(splitMethod);
       handlePartialPayment(splitMethod, share);
       setPaid((n) => n + 1);
     }
   };
-
-  const cta = method === "split"
-    ? `${paid + 1}/${split} payı al · ${isLast ? formatTL(sum) : formatTL(share)}`
-    : `Ödemeyi al · ${formatTL(sum)}`;
+  const cta = method === "equal" ? `${paid + 1}/${split} payı al · ${isLast ? formatTL(sum) : formatTL(share)}`
+    : method === "meal" ? `${brand || "Yemek kartı"} ile al · ${formatTL(sum)}`
+      : `Ödemeyi al · ${formatTL(sum)}`;
+  const hasFoot = ["cash", "card", "meal", "equal"].includes(method);
 
   React.useEffect(() => { if (chgRef.current && method === "cash") M.bump(chgRef.current, 1.12); }, [received]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <Sheet
       onClose={onClose}
-      label="Ödeme"
+      label={`Ödeme · ${tableCount(table)} ürün`}
       title={table.name}
-      foot={method === "other" || byPerson || byItems ? null : <button type="button" className="btn btn-primary btn-lg btn-block" onClick={go}>{cta}</button>}
+      foot={hasFoot ? <button type="button" className="btn btn-primary btn-lg btn-block" onClick={go}>{cta}</button> : null}
     >
-      <div className="pay-total"><span className="label">Toplam · {tableCount(table)} ürün</span><span className="money-total">{formatTL(sum)}</span></div>
-      <button type="button" className={`btn btn-block pay-pick-btn ${method === "items" ? "btn-primary" : "btn-secondary"}`} aria-pressed={method === "items"} onClick={() => pick(method === "items" ? "card" : "items")}>
-        <Ic n="check" className="ic-sm" />{method === "items" ? "Ürün seçimini kapat" : "Ürün seçerek öde (seçilenler masa hesabından düşer)"}
-      </button>
+      <div className="pay-total pay-total-compact"><span className="money-total">{formatTL(sum)}</span></div>
       <div className="pay-methods is-4" role="group" aria-label="Ödeme yöntemi">
-        {[["cash", "cash", "Nakit"], ["card", "card", "Kart"], ["split", "users", "Böl"], ["other", "sliders", "Diğer"]].map(([k, ic, l]) => (
+        {[["cash", "cash", "Nakit"], ["card", "card", "Kart"], ["meal", "receipt", "Yemek kartı"], ["items", "check", "Ürün seç"]].map(([k, ic, l]) => (
           <button key={k} type="button" className="pay-method pressable" aria-pressed={method === k} onClick={() => pick(k)}><Ic n={ic} />{l}</button>
         ))}
       </div>
       <div className="pay-panel" ref={panelRef}>
         {method === "cash" && (
-          <>
+          <div className="pay-cash">
             <div className="cash-grid">
               {cashChoices(sum).map((v, i) => (
                 <button key={v} type="button" className="chip" aria-pressed={received === v} onClick={() => setReceived(v)}>{i === 0 ? "Tam" : money0(v)}</button>
               ))}
             </div>
-            <div className="change"><span className="label" style={{ fontSize: "var(--fs-md)" }}>Para üstü</span><span className="change-v" ref={chgRef}>{formatTL(chg)}</span></div>
-          </>
+            <div className="change"><span className="label">Para üstü</span><span className="change-v" ref={chgRef}>{formatTL(chg)}</span></div>
+          </div>
         )}
-        {method === "card" && (
-          <div className="card-wait"><Ic n="card" className="ic-lg" /><div><div style={{ fontWeight: "var(--fw-label)" }}>Kart ile {formatTL(sum)} tahsil edilecek</div><div className="label">Ödeme cihazında tutarı onaylayın</div></div></div>
+        {method === "card" && <p className="label pay-hint">Ödeme cihazında {formatTL(sum)} tutarını onaylayın.</p>}
+        {method === "meal" && (
+          <div className="ops-row meal-row" role="group" aria-label="Yemek kartı">
+            {(mealCards.length ? mealCards : [""]).map((c) => <button key={c || "yk"} type="button" className="chip" aria-pressed={brand === c} onClick={() => setBrand(c)}>{c || "Yemek kartı"}</button>)}
+          </div>
         )}
-        {method === "split" && (
-          <Seg label="Bölme şekli" value={splitMode} onChange={(v) => !paid && setSplitMode(v)} items={[["items", "Ürün seç"], ...(hasPeople ? [["person", "Kişiye göre"]] : []), ["equal", "Eşit"]]} />
+        {method === "items" && (
+          <ItemSplit table={table} initialSel={initialSel} method={splitMethod} setMethod={setSplitMethod} onPay={(sel) => handleItemPayment(sel, splitMethod)} />
         )}
-        {method === "items" && <div className="label" style={{ marginBottom: 4 }}>Ödenecek ürünleri seçin; kişiye yazılı ürünler de seçilebilir.</div>}
-        {byItems && <ItemSplit table={table} initialSel={method === "items" ? initialSel : null} method={splitMethod} setMethod={setSplitMethod} onPay={(sel) => handleItemPayment(sel, splitMethod)} />}
-        {byPerson && (
+        {method === "person" && (
           <PersonSplit table={table} method={splitMethod} setMethod={setSplitMethod} shareCommon={shareCommon} setShareCommon={setShareCommon}
             onPerson={(id, amount) => handlePersonPayment(id, splitMethod, amount, { shareCommon })} onCommon={(amount) => handlePartialPayment(splitMethod, amount)} />
         )}
-        {method === "split" && splitMode === "equal" && (
+        {method === "equal" && (
           <>
             <div className="split-row">
-              <span>Kişi sayısı</span>
+              <span>Kaç kişi</span>
               <span className="stepper">
                 <button type="button" aria-label="Azalt" disabled={paid > 0} onClick={() => setSplit((n) => Math.max(2, n - 1))}><Ic n="minus" className="ic-sm" /></button>
                 <span className="num">{split}</span>
                 <button type="button" aria-label="Artır" disabled={paid > 0} onClick={() => setSplit((n) => Math.min(8, n + 1))}><Ic n="plus" className="ic-sm" /></button>
               </span>
-            </div>
-            <div className="split-row">
               <span>Kişi başı <span className="num" style={{ fontWeight: "var(--fw-head)" }}>{formatTL(share)}</span></span>
-              <span className="split-dots">
-                {Array.from({ length: split }, (_, i) => <span key={i} className={`split-dot${i < paid ? " is-paid" : ""}`}>{i < paid ? <Ic n="check" /> : null}</span>)}
-              </span>
             </div>
             <MethodChips value={splitMethod} onChange={setSplitMethod} />
           </>
         )}
-        {method === "other" && (
-          <div className="pay-other">
-            <div className="ops-title" style={{ marginBottom: 0 }}>Yemek kartıyla kapat · {formatTL(sum)}</div>
-            <div className="ops-row meal-row">
-              {mealCards.map((c) => <button key={c} type="button" className="chip" onClick={() => finish(mealMethod(c))}><Ic n="card" className="ic-sm" />{c}</button>)}
-              {mealCards.length === 0 && <button type="button" className="chip" onClick={() => finish(mealMethod(""))}><Ic n="card" className="ic-sm" />Yemek kartı</button>}
-            </div>
-            <button type="button" className="btn btn-secondary" onClick={onCari}><Ic n="note" />Esnaf cariye yaz (veresiye)</button>
-            <button type="button" className="btn btn-secondary" onClick={onAmount}><Ic n="split" />Tutar girerek kısmi ödeme al</button>
-            <button type="button" className="btn btn-danger" onClick={() => finish("İkram / İptal")}><Ic n="trash" />İkram / iptal olarak kapat</button>
-          </div>
-        )}
       </div>
-      {printDevice && <SwitchRow title="Ödeme sonrası adisyon yazdır" checked={printDevice.receiptAfterPay} onChange={(receiptAfterPay) => updatePrintDevice({ receiptAfterPay })} />}
+      <div className="pay-more" role="group" aria-label="Diğer ödeme işlemleri">
+        <button type="button" className={`pay-link${method === "equal" ? " is-on" : ""}`} onClick={() => pick("equal")}>Eşit böl</button>
+        {hasPeople && <button type="button" className={`pay-link${method === "person" ? " is-on" : ""}`} onClick={() => pick("person")}>Kişiye göre</button>}
+        <button type="button" className="pay-link" onClick={onAmount}>Tutar gir</button>
+        <button type="button" className="pay-link" onClick={onCari}>Cariye yaz</button>
+        <button type="button" className="pay-link is-danger" onClick={() => finish("İkram / İptal")}>İkram</button>
+      </div>
+      {printDevice && (
+        <label className="pay-print"><input type="checkbox" checked={!!printDevice.receiptAfterPay} onChange={(e) => updatePrintDevice({ receiptAfterPay: e.target.checked })} /> Ödeme sonrası adisyon yazdır</label>
+      )}
     </Sheet>
   );
 }
