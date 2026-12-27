@@ -75,6 +75,16 @@ describe("ödeme arayüzü", () => {
     expect(onPay).toHaveBeenCalledWith({ l1: 2 });
   });
 
+  it("ItemSplit: aynı üründen 3 adet 3 ayrı satır; biri seçilince yalnızca 1 adet ödenir", () => {
+    const onPay = vi.fn(() => "partial");
+    render(<ItemSplit table={table()} method="Nakit" setMethod={vi.fn()} onPay={onPay} />);
+    const teas = screen.getAllByRole("button", { name: /^Çay \(\d\/3\)$/ });
+    expect(teas).toHaveLength(3);
+    fireEvent.click(teas[1]);
+    fireEvent.click(screen.getByRole("button", { name: /Seçilenleri al · 1 ürün/ }));
+    expect(onPay).toHaveBeenCalledWith({ l2: 1 });
+  });
+
   it("PersonPaySheet: yalnızca kişinin kendi ürünlerini (ortak yok) tek düğmeyle alır", () => {
     ctx = { handleItemPayment: vi.fn(() => "partial") };
     const onClose = vi.fn();

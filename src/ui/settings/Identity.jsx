@@ -5,6 +5,7 @@ import { Ic } from "../Ic";
 import { Card, Chips, Field, SwitchRow } from "../page";
 import { previewMoment } from "../../design/celebrations";
 import { mealCardList } from "../../utils/mealCards";
+import { THEMES, applyTheme, loadTheme } from "../../design/theme";
 
 const PREVIEWS = [["firstSale", "İlk satış"], ["goal", "Hedef"], ["record", "Rekor"], ["streak", "Seri"], ["zReport", "Gün sonu"]];
 
@@ -60,7 +61,6 @@ export function Identity() {
             ))}
           </div>
         </Card>
-        <MealCards />
         <Card span={12} title="Vurgu rengi" aside={<span className="label">Düğmeler ve vurgular</span>}>
           <div className="swatches">
             {THEME_PRESETS.map((p) => (
@@ -81,7 +81,7 @@ export function Identity() {
 
 /** Kutlamalar ve hareket: yalnızca bu cihazı etkiler (senkronlanmaz). */
 /** Yemek kartı markaları: ödemede hangi kartla alındığı seçilir (satışa marka olarak yazılır, raporda yöntem "Yemek Kartı"). */
-function MealCards() {
+export function MealCards() {
   const { brandSettings, setBrandSettings } = usePos();
   const cards = mealCardList(brandSettings);
   const [name, setName] = React.useState("");
@@ -93,7 +93,7 @@ function MealCards() {
     setName("");
   };
   return (
-    <Card span={12} title="Yemek kartları" aside={<span className="label">Ödemede seçilir</span>}>
+    <Card span={12} title="Yemek kartları" aside={<span className="label">Ödemede "Yemek kartı" seçilince bu kartlardan biri seçilir</span>}>
       <div className="ops-row" style={{ marginBottom: 10 }}>
         {cards.map((c) => (
           <button key={c} type="button" className="chip" aria-label={`${c} kaldır`} onClick={() => save(cards.filter((x) => x !== c))}>{c} ×</button>
@@ -104,6 +104,16 @@ function MealCards() {
         <input className="field-input" style={{ flex: 1, minWidth: 140 }} maxLength={30} value={name} onChange={(e) => setName(e.target.value)} placeholder="Yeni kart (örn. Ticket Restaurant)" aria-label="Yemek kartı adı" />
         <button type="submit" className="btn btn-secondary" disabled={!name.trim()}><Ic n="plus" className="ic-sm" />Ekle</button>
       </form>
+    </Card>
+  );
+}
+
+/** Açık / koyu tema: yalnızca bu cihaz. "Sistem" cihazın ayarını izler. */
+function ThemeCard() {
+  const [theme, setTheme] = React.useState(loadTheme);
+  return (
+    <Card span={12} title="Görünüm" aside={<span className="label">Yalnızca bu cihaz</span>}>
+      <Chips value={theme} onChange={(t) => setTheme(applyTheme(t))} items={THEMES} />
     </Card>
   );
 }
@@ -119,6 +129,7 @@ export function Feel() {
   };
   return (
     <>
+      <ThemeCard />
       <Card span={7} title="Kutlamalar" aside={<span className="label">Yalnızca bu cihaz</span>}>
         <p className="label" style={{ marginBottom: 6 }}>Günün ilk satışı, hedef, rekor ve Z raporunda kısa tebrik. Yoğun saatte kendiliğinden sadeleşir; POS akışını asla bloklamaz.</p>
         <SwitchRow title="Kutlamalar" desc="Kapalıyken yalnızca işlevsel bildirim" checked={celebration.enabled} onChange={(v) => updateCelebration({ enabled: v })} />

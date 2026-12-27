@@ -3,6 +3,9 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import App from "./App";
 import { registerServiceWorker } from "./pwa/register";
+import { applyTheme, loadTheme } from "./design/theme";
+
+applyTheme(loadTheme()); // ilk çizimden önce: açık temada koyu parlama olmasın
 
 class ErrorBoundary extends React.Component {
   constructor(props) {

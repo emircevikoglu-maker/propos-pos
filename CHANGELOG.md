@@ -3,6 +3,14 @@
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/). Sürüm numarası `package.json` ile birlikte artar.
 Başlıklar: Eklendi · Değişti · Düzeltildi · Güvenlik · Kaldırıldı.
 
+## [3.10.12] — 2026-12-27 (dal `release/canli-3.10.2`)
+### Eklendi
+- Açık / koyu tema: Yönetim → Görünüm (Koyu · Açık · Sistem) ya da sağ üst menü → "Görünüm". Cihaza özel; ilk çizimden önce uygulanır. Yalnızca renk token'ları değişir (`src/design/theme.js`, `ui-extra.css` açık tema bloğu).
+- Yönetim → yeni "Ödeme" bölümü: yemek kartı listesi (ekle/kaldır) artık burada; Kimlik altında gözden kaçıyordu.
+### Değişti
+- Ürün seçme (ödeme ekranında ve adisyondaki "Seç" modunda) adetleri birleştirmiyor: 3 çay = 3 ayrı satır, biri seçilip tek adet ödenebilir. Adet artır/azalt kalktı.
+- Yönetim'de "Hareket" bölümü "Görünüm" oldu (tema + kutlamalar).
+
 ## [3.10.11] — 2026-12-10 (dal `release/canli-3.10.2`)
 ### Eklendi
 - Yemek kartı seçimi: ödemede yemek kartı seçilince hangi kartla alındığı seçilir (Multinet, Pluxee (Sodexo), Edenred (Ticket), Setcard, Metropol, Paye varsayılan). Tüm ödeme yollarında: Diğer → yemek kartıyla kapat, ürün seçerek öde, kişi ödemesi, eşit bölme, kişiye göre, tutar girerek kısmi ödeme.

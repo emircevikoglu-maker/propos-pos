@@ -1,7 +1,7 @@
 import React from "react";
 import { usePos } from "../context/PosContext";
 import { Page, Seg } from "./page";
-import { Feel, Identity } from "./settings/Identity";
+import { Feel, Identity, MealCards } from "./settings/Identity";
 import { Menu, Tables } from "./settings/Venue";
 import { EsnafCards, Staff } from "./settings/People";
 import { Security } from "./settings/Security";
@@ -13,13 +13,14 @@ const SECTIONS = [
   ["tables", "Masalar"],
   ["menu", "Menü"],
   ["campaigns", "Kampanyalar"],
+  ["payment", "Ödeme"],
   ["staff", "Çalışanlar"],
   ["esnaf", "Esnaf"],
   ["print", "Yazdırma"],
   ["security", "Güvenlik ve yedek"],
-  ["feel", "Hareket"]
+  ["feel", "Görünüm"]
 ];
-const VIEWS = { branding: Identity, tables: Tables, menu: Menu, staff: Staff, esnaf: EsnafCards, campaigns: Campaigns, print: Printing, security: Security, feel: Feel };
+const VIEWS = { payment: MealCards, branding: Identity, tables: Tables, menu: Menu, staff: Staff, esnaf: EsnafCards, campaigns: Campaigns, print: Printing, security: Security, feel: Feel };
 
 /** Yönetim: tüm ayarlar tek yerde, bölümler segmentle; ekleme/düzenleme formları pencerede (?s=…). */
 export function SettingsView() {

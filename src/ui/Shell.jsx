@@ -7,6 +7,7 @@ import { isBusyNow } from "../design/celebrations";
 import { PPMotion as M } from "../design/motion";
 import { Ic } from "./Ic";
 import { TAB_PATHS } from "./routes";
+import { THEMES, applyTheme, loadTheme } from "../design/theme";
 import { getUserSession } from "../services/apiService";
 import { TablesView } from "./TablesView";
 import { OrderView } from "./OrderView";
@@ -121,6 +122,7 @@ function SystemMenu() {
           {item(() => setSyncModalOpen(true), "Senkron ve bağlantı")}
           {swUpdate && item(() => swUpdate.apply(), "Yeni sürümü uygula (sayfa yenilenir)")}
           {installEvt && item(() => { installEvt.prompt(); setInstallEvt(null); }, "Uygulamayı cihaza yükle")}
+          {item(() => { const i = THEMES.findIndex(([k]) => k === loadTheme()); applyTheme(THEMES[(i + 1) % THEMES.length][0]); }, `Görünüm: ${(THEMES.find(([k]) => k === loadTheme()) || THEMES[0])[1]} (değiştir)`)}
           {item(() => window.dispatchEvent(new CustomEvent("propos-open-feedback")), "Geri bildirim gönder")}
           <hr />
           {item(handleUnpairDevice, "Çıkış yap")}

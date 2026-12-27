@@ -307,11 +307,26 @@ export function OrderView() {
           ) : groupLines(table.items, people).map((g) => (
             <div key={g.id || "ortak"} className="line-group">
               {g.name && <div className="line-group-head"><span>{g.name}</span><span className="num">{formatTL(g.lines.reduce((s2, i) => s2 + i.price * i.qty, 0))}</span></div>}
-              {g.lines.map((it) => (
-                <Line key={it.id} item={it} people={people} open={expanded === it.id} picked={picking ? (unpaidQty(it) > 0 ? picked[it.id] || 0 : undefined) : undefined}
-                  onToggle={picking && unpaidQty(it) > 0 ? () => setPicked((p) => { const n = { ...p }; if (n[it.id]) delete n[it.id]; else n[it.id] = unpaidQty(it); return n; }) : () => setExpanded(expanded === it.id ? null : it.id)}
-                  onEdit={products.some((p) => p.id === it.productId) ? () => openEdit(it) : null} onReduce={reduceLine} />
-              ))}
+              {g.lines.map((it) => (picking && unpaidQty(it) > 0
+                // Seç modunda adetler tek tek satır (3 çay = 3 satır); aynı ürünler eş olduğundan ilk n satır seçili sayılır.
+                ? Array.from({ length: unpaidQty(it) }, (_, k) => {
+                  const n = Math.min(unpaidQty(it), picked[it.id] || 0);
+                  const on = k < n;
+                  return (
+                    <button key={`${it.id}-${k}`} type="button" className={`line pressable is-picking${on ? " is-picked" : ""}`} aria-pressed={on}
+                      aria-label={`${it.name}${unpaidQty(it) > 1 ? ` (${k + 1}/${unpaidQty(it)})` : ""}`}
+                      onClick={() => setPicked((p) => { const next = { ...p }; const v = on ? n - 1 : n + 1; if (v > 0) next[it.id] = v; else delete next[it.id]; return next; })}>
+                      <span className="item-pick-check line-check">{on && <Ic n="check" className="ic-sm" />}</span>
+                      <span><span className="line-name">{it.name}</span>{optionSummary(it.options) && <span className="line-opts">{optionSummary(it.options)}</span>}</span>
+                      <span className="line-price">{formatTL(it.price)}</span>
+                    </button>
+                  );
+                })
+                : (
+                  <Line key={it.id} item={it} people={people} open={expanded === it.id}
+                    onToggle={() => setExpanded(expanded === it.id ? null : it.id)}
+                    onEdit={products.some((p) => p.id === it.productId) ? () => openEdit(it) : null} onReduce={reduceLine} />
+                )))}
             </div>
           ))}
         </div>

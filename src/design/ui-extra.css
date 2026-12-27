@@ -333,3 +333,62 @@
 .ticket-pick-sum { margin-top: 4px; font-size: var(--fs-sm); color: var(--primary); font-weight: var(--fw-label); }
 .ticket-actions.is-pick { grid-template-columns: auto 1fr; }
 .meal-row { gap: 6px; }
+
+/* Açık tema (3.10.12): yalnızca token'lar değişir; bileşenler aynı. data-theme: dark | light | system. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f4f1ed;
+  --surface-1: #ffffff;
+  --surface-2: #f5f2ee;
+  --surface-3: #ebe6e0;
+  --surface-4: #ddd6ce;
+  --line: #d3cbc2;
+  --line-soft: #e6e0d9;
+  --text-1: #1c1916;
+  --text-2: #4a433d;
+  --text-3: #6f665d;
+  --primary: #d4850a;
+  --primary-strong: #b06c04;
+  --primary-ink: #1d1203;
+  --primary-soft: rgba(212, 133, 10, .12);
+  --primary-line: rgba(212, 133, 10, .45);
+  --success: #17914b;
+  --success-soft: rgba(23, 145, 75, .12);
+  --warning: #c95a1f;
+  --warning-soft: rgba(201, 90, 31, .12);
+  --danger: #c92f2f;
+  --danger-soft: rgba(201, 47, 47, .1);
+  --elev-1: 0 1px 2px rgba(40, 30, 20, .08);
+  --elev-2: 0 10px 28px rgba(40, 30, 20, .14);
+  --elev-3: 0 20px 56px rgba(40, 30, 20, .2);
+}
+@media (prefers-color-scheme: light) {
+  :root[data-theme="system"] {
+    color-scheme: light;
+    --bg: #f4f1ed;
+    --surface-1: #ffffff;
+    --surface-2: #f5f2ee;
+    --surface-3: #ebe6e0;
+    --surface-4: #ddd6ce;
+    --line: #d3cbc2;
+    --line-soft: #e6e0d9;
+    --text-1: #1c1916;
+    --text-2: #4a433d;
+    --text-3: #6f665d;
+    --primary: #d4850a;
+    --primary-strong: #b06c04;
+    --primary-ink: #1d1203;
+    --primary-soft: rgba(212, 133, 10, .12);
+    --primary-line: rgba(212, 133, 10, .45);
+    --success: #17914b;
+    --success-soft: rgba(23, 145, 75, .12);
+    --warning: #c95a1f;
+    --warning-soft: rgba(201, 90, 31, .12);
+    --danger: #c92f2f;
+    --danger-soft: rgba(201, 47, 47, .1);
+    --elev-1: 0 1px 2px rgba(40, 30, 20, .08);
+    --elev-2: 0 10px 28px rgba(40, 30, 20, .14);
+    --elev-3: 0 20px 56px rgba(40, 30, 20, .2);
+  }
+}
+:root[data-theme="light"] .auth-wrap.is-overlay, :root[data-theme="light"] .auth-overlay > .auth-wrap { background: rgba(244, 241, 237, .94); }

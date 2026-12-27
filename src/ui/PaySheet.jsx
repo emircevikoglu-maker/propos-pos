@@ -251,25 +251,22 @@ export function ItemSplit({ table, method, setMethod, onPay, initialSel = null }
         <button type="button" className="chip" onClick={() => setSel({})} disabled={!pick.count}>Temizle</button>
       </div>
       <div className="item-pick" role="group" aria-label="Ödenecek ürünler">
-        {open.map((i) => {
+        {open.flatMap((i) => {
+          // Adetler tek tek satır: 3 çay = 3 ayrı satır, her biri ayrı seçilir (aynı ürünler eş olduğundan ilk n satır seçili sayılır).
           const max = unpaidQty(i);
           const n = Math.min(max, sel[i.id] || 0);
-          return (
-            <div key={i.id} className={`item-pick-row${n ? " is-on" : ""}`}>
-              <button type="button" className="item-pick-main" aria-pressed={n > 0} onClick={() => setN(i.id, n ? 0 : max)}>
-                <span className="item-pick-check">{n > 0 && <Ic n="check" className="ic-sm" />}</span>
-                <span className="item-pick-name">{max}× {i.name}{nameOf(i) && <span className="label"> · {nameOf(i)}</span>}</span>
-                <span className="num">{formatTL(i.price * max)}</span>
-              </button>
-              {n > 0 && max > 1 && (
-                <span className="stepper">
-                  <button type="button" aria-label={`${i.name} azalt`} onClick={() => setN(i.id, n - 1)}><Ic n="minus" className="ic-sm" /></button>
-                  <span className="num">{n}</span>
-                  <button type="button" aria-label={`${i.name} artır`} disabled={n >= max} onClick={() => setN(i.id, n + 1)}><Ic n="plus" className="ic-sm" /></button>
-                </span>
-              )}
-            </div>
-          );
+          return Array.from({ length: max }, (_, k) => {
+            const on = k < n;
+            return (
+              <div key={`${i.id}-${k}`} className={`item-pick-row${on ? " is-on" : ""}`}>
+                <button type="button" className="item-pick-main" aria-pressed={on} aria-label={`${i.name}${max > 1 ? ` (${k + 1}/${max})` : ""}`} onClick={() => setN(i.id, on ? n - 1 : n + 1)}>
+                  <span className="item-pick-check">{on && <Ic n="check" className="ic-sm" />}</span>
+                  <span className="item-pick-name">{i.name}{nameOf(i) && <span className="label"> · {nameOf(i)}</span>}</span>
+                  <span className="num">{formatTL(i.price)}</span>
+                </button>
+              </div>
+            );
+          });
         })}
       </div>
       {paidCount > 0 && <p className="label">{paidCount} ürün daha önce seçilerek ödendi.</p>}
