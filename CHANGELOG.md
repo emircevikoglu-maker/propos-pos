@@ -3,6 +3,10 @@
 Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/). Sürüm numarası `package.json` ile birlikte artar.
 Başlıklar: Eklendi · Değişti · Düzeltildi · Güvenlik · Kaldırıldı.
 
+## [3.10.14] — 2026-12-27 (dal `release/canli-3.10.2`)
+### Eklendi
+- Analiz → Özet → Ödeme dağılımı: altında "Yemek kartı · markaya göre" (seçili dönemde her kartla ne kadar alındı; markasız eski kayıtlar "Markasız").
+
 ## [3.10.12] — 2026-12-27 (dal `release/canli-3.10.2`)
 ### Eklendi
 - Açık / koyu tema: Yönetim → Görünüm (Koyu · Açık · Sistem) ya da sağ üst menü → "Görünüm". Cihaza özel; ilk çizimden önce uygulanır. Yalnızca renk token'ları değişir (`src/design/theme.js`, `ui-extra.css` açık tema bloğu).

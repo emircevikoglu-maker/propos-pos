@@ -39,7 +39,12 @@ function TrendChart({ data, showExpense }) {
 }
 
 function Overview() {
-  const { kpiMetrics, topProducts, globalPeriod, trendChartData, setAnalyticsSubTab } = usePos();
+  const { kpiMetrics, topProducts, globalPeriod, trendChartData, setAnalyticsSubTab, filteredSales } = usePos();
+  // Yemek kartı markaya göre (sale.mealCard; markasız eski kayıtlar "Markasız").
+  const mealByBrand = Object.entries((filteredSales || []).reduce((acc, x) => {
+    if (x.paymentMethod === "Yemek Kartı") { const k = x.mealCard || "Markasız"; acc[k] = (acc[k] || 0) + (Number(x.total) || 0); }
+    return acc;
+  }, {})).sort((a, b) => b[1] - a[1]);
   const by = kpiMetrics.byMethod || {};
   const channels = [
     ["Kredi kartı", by["Kredi Kartı"] || 0, "primary"],
@@ -76,6 +81,20 @@ function Overview() {
             </div>
           ))}
         </div>
+        {mealByBrand.length > 0 && (
+          <>
+            <div className="ops-title" style={{ margin: "16px 0 8px" }}>Yemek kartı · markaya göre</div>
+            <div className="rank">
+              {mealByBrand.map(([name, amount]) => (
+                <div key={name} className="rank-row">
+                  <span className="rank-name">{name}</span>
+                  <span className="rank-v">{formatTL(amount)}</span>
+                  <Bar value={amount / Math.max(1, mealByBrand[0][1])} tone="warning" />
+                </div>
+              ))}
+            </div>
+          </>
+        )}
       </Card>
 
       <Card span={12} title="En çok tercih edilen ürünler" aside={<button type="button" className="btn btn-ghost" onClick={() => setAnalyticsSubTab("products")}>Tüm ürünler<Ic n="arrow" className="ic-sm" /></button>}>
